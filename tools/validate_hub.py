@@ -115,6 +115,18 @@ for p in plugins:
         fail(f"{where}: patchChannel 形态非法 → {p.get('patchChannel')!r}")
     if p.get("apk") is not None and not p["apk"].get("url"):
         fail(f"{where}: apk.url 缺失")
+    # ── T6(N-EXP-001)透明度可选字段校验(有声明才校验)──────────
+    _ANTI = {"Root", "Accessibility", "Network", "Experimental"}
+    af = p.get("antiFeatures")
+    if af is not None:
+        if not isinstance(af, list) or any(a not in _ANTI for a in af):
+            fail(f"{where}: antiFeatures 应为 {_ANTI} 的子集 → {af!r}")
+    sig = p.get("signatureSha256")
+    if sig is not None and not re.fullmatch(r"[0-9a-fA-F]{64}", str(sig)):
+        fail(f"{where}: signatureSha256 应为 64 位 hex → {sig!r}")
+    cl = p.get("changelogUrl")
+    if cl is not None and not str(cl).startswith("https://"):
+        fail(f"{where}: changelogUrl 应为 https → {cl!r}")
     if p.get("apk") is not None:
         sha = p["apk"].get("sha256")
         if not isinstance(sha, str) or not re.match(r"^[0-9a-fA-F]{64}$", sha):

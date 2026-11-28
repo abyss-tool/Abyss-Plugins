@@ -167,6 +167,16 @@ def main() -> None:
             value = manifest.get(field)
             if value:
                 entry[field] = value
+        # ── T6(N-EXP-001)透明度可选字段:manifest 有则透传,无则省略 ──
+        # antiFeatures 对标 F-Droid 枚举(Root/Accessibility/Network/Experimental),
+        # signatureSha256 为插件 APK 签名证书指纹(由各仓 CI 回填),changelogUrl
+        # 指向插件仓 CHANGELOG.md raw(缺省按约定推导)。
+        for field in ("antiFeatures", "signatureSha256"):
+            value = manifest.get(field)
+            if value:
+                entry[field] = value
+        entry["changelogUrl"] = manifest.get(
+            "changelogUrl", raw(repo, "CHANGELOG.md"))
         if isinstance(manifest.get("capabilities"), dict) and manifest["capabilities"]:
             entry["capabilities"] = manifest["capabilities"]
         if channel_latest is not None and channel_latest != entry["version"]:
