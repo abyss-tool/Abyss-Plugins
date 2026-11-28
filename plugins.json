@@ -1,6 +1,6 @@
 {
   "schema": "abyss-plugin-index-v1",
-  "generatedAt": "2026-11-28T14:55:32Z",
+  "generatedAt": "2026-11-28T15:04:11Z",
   "hubVersion": "0.4.0",
   "plugins": [
     {
@@ -40,7 +40,8 @@
           "optional": false,
           "reason": "构建需要 Linux 运行环境（PRoot 用户态 / QEMU 完整系统），由 Linux 插件统一提供并持有 Shizuku 授权。"
         }
-      ]
+      ],
+      "changelogUrl": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-app-builder/main/CHANGELOG.md"
     },
     {
       "id": "abyss-plugin-virus-guard",
@@ -72,7 +73,8 @@
       "shizuku": {
         "ownAuth": true,
         "reason": "安装事件拦截经 Shizuku（ADB shell 上下文）挂接 pm install-session 监听与静默卸载处置 —— 免 Shizuku 时降级为普通安装广播监听（仅提示，不能拦截）；本插件为独立 APK，按 Shizuku per-app 授权机制需单独授权一次。"
-      }
+      },
+      "changelogUrl": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-virus-guard/main/CHANGELOG.md"
     },
     {
       "id": "abyss-plugin-linux",
@@ -113,6 +115,7 @@
         }
       ],
       "assetChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-linux/main/assets/index.json",
+      "changelogUrl": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-linux/main/CHANGELOG.md",
       "capabilities": {
         "linux-runtime-v1": {
           "hostApi": 2,
