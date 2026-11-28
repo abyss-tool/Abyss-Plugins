@@ -209,11 +209,11 @@ def main() -> None:
                     args.pubkey_file.read_text(encoding="utf-8"),
                 )
                 pubkey_text = args.pubkey_file.read_text(encoding="utf-8")
-                raw = Path(INDEX_PATH).read_bytes()
+                existing_raw = Path(INDEX_PATH).read_bytes()
                 sig = minisign_py.sign_message(
-                    seed, keynum, raw,
+                    seed, keynum, existing_raw,
                     "signature from abyss release key", "plugins.json")
-                if not minisign_py.verify(pubkey_text, sig, raw):
+                if not minisign_py.verify(pubkey_text, sig, index_raw):
                     print("[sync] ✗ 补签自验失败 —— 拒绝写入", file=sys.stderr)
                     sys.exit(1)
                 sig_path.write_text(sig, encoding="ascii")
@@ -222,7 +222,7 @@ def main() -> None:
                 print(f"[sync] ⚠ 补签失败（索引未变更，保持无签名态）：{e}", file=sys.stderr)
     else:
         text = json.dumps(index, ensure_ascii=False, indent=2) + "\n"
-        raw = text.encode("utf-8")
+        index_raw = text.encode("utf-8")
         # ── N-SEC-001：索引有变化 → 签名材料强制（fail-closed）────────
         if not args.seed_file or not args.pubkey_file:
             print("[sync] ✗ 索引有变化但缺清单签名材料（--seed-file/--pubkey-file，"
@@ -239,8 +239,8 @@ def main() -> None:
             sys.exit(1)
         pubkey_text = args.pubkey_file.read_text(encoding="utf-8")
         sig = minisign_py.sign_message(
-            seed, keynum, raw, "signature from abyss release key", "plugins.json")
-        if not minisign_py.verify(pubkey_text, sig, raw):
+            seed, keynum, index_raw, "signature from abyss release key", "plugins.json")
+        if not minisign_py.verify(pubkey_text, sig, index_raw):
             print("[sync] ✗ plugins.json.minisig 签名自验失败 —— 拒绝滚动", file=sys.stderr)
             sys.exit(1)
         with open(INDEX_PATH, "w", encoding="utf-8", newline="\n") as f:
