@@ -1,6 +1,6 @@
 {
   "schema": "abyss-plugin-index-v1",
-  "generatedAt": "2026-11-22T00:00:00Z",
+  "generatedAt": "2026-11-28T14:55:32Z",
   "hubVersion": "0.4.0",
   "plugins": [
     {
@@ -19,7 +19,11 @@
         "REQUEST_INSTALL_PACKAGES",
         "INTERNET"
       ],
-      "apk": null,
+      "apk": {
+        "url": "https://github.com/abyss-tool/abyss-plugin-app-builder/releases/download/v0.2.0/app-release.apk",
+        "sizeBytes": 675012,
+        "sha256": "099358fbe1084101ce4951c217649219f7e75139c114ce41e60d69255ba33bd5"
+      },
       "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-app-builder/main/patches/index.json",
       "roadmap": [
         "v0.2 依赖握手与会话编排（APP-100：四类失败引导 + SessionGrant 消费）",
@@ -46,14 +50,18 @@
       "version": "0.1.0",
       "minHost": 1,
       "minApp": "0.8.0",
-      "summary": "安装事件拦截 + 病毒特征引擎：ClamAV 级本地签名库 + VirusTotal 云查询 + 已装应用全盘扫描与处置面板，支持独立 Shizuku 授权（安装监听）。",
+      "summary": "安装事件拦截 + 病毒特征引擎：ClamAV 级本地签名库 + VirusTotal 云查询 + 已装应用全盘扫描与处置面板，支持独立 Shizuku 授权（安装监听与静默处置）。",
       "icon": "🦠",
       "permissions": [
         "INTERNET",
         "FOREGROUND_SERVICE",
         "RECEIVE_BOOT_COMPLETED"
       ],
-      "apk": null,
+      "apk": {
+        "url": "https://github.com/abyss-tool/abyss-plugin-virus-guard/releases/download/v0.1.0/app-release.apk",
+        "sizeBytes": 665856,
+        "sha256": "ea96be0c6a6603e59342f144073e275b3dffd53d674bfeb400f3eb7eed500d66"
+      },
       "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-virus-guard/main/patches/index.json",
       "roadmap": [
         "v0.2 拦截骨架：安装广播 + 会话监听 + 信任判定管线",
@@ -71,7 +79,7 @@
       "name": "Linux 运行环境",
       "repo": "abyss-tool/abyss-plugin-linux",
       "category": "tools",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "minHost": 2,
       "minApp": "0.10.0",
       "summary": "自包含 Linux 运行环境：PRoot 用户态 + QEMU 完整系统双执行域，统一 RuntimeSession 会话与 Shizuku 统一授权，唯一向生态提供 linux-runtime-v1 能力。",
@@ -81,13 +89,17 @@
         "FOREGROUND_SERVICE",
         "WAKE_LOCK"
       ],
-      "apk": null,
+      "apk": {
+        "url": "https://github.com/abyss-tool/abyss-plugin-linux/releases/download/v0.3.0/app-release.apk",
+        "sizeBytes": 926224,
+        "sha256": "c7fbe35bdfb8b5eeb175701af109f5308d5e099b46b32bbe19ece0a6791a2e3e"
+      },
       "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-linux/main/patches/index.json",
       "roadmap": [
-        "v0.2 PRoot 域：rootfs 资产通道 + 会话状态机 + 探测降级链",
-        "v0.3 跨插件能力绑定：SessionGrant + 受限 ILinuxSession 代理",
-        "v0.4 QEMU 域：TCG 引擎 + 镜像 + VNC 回环 + 快照",
-        "v0.5 资产差量：vcdiff 差量更新与配额 LRU 收口"
+        "v0.2 PRoot 域：rootfs 资产通道 + 会话状态机 + 探测降级链（M1）",
+        "v0.3 跨插件能力绑定：SessionGrant + 受限 ILinuxSession 代理（M1）",
+        "v0.4 QEMU 域：TCG 引擎 + 镜像 + VNC 回环 + 快照（M3）",
+        "v0.5 资产差量：vcdiff 差量更新与配额 LRU 收口（M4）"
       ],
       "shizuku": {
         "ownAuth": true,
