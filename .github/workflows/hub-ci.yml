@@ -28,10 +28,17 @@ jobs:
       # ── N-SEC-001 验签依赖：plugins.json.minisig 落地后（sync-index 补签
       #    成功），validate_hub.py 进入验签路径需要 pynacl —— 此前签名缺失
       #    该路径从未被执行，装依赖步骤一直缺位（被 B-02 修复暴露）
-      - name: Install pynacl (signature verification)
-        run: pip install --quiet pynacl
+      #    pytest 为 tools 常驻单测依赖（tests/ 门禁脚本自身测试）。
+      - name: Install pynacl + pytest (signature verification & unit tests)
+        run: pip install --quiet pynacl pytest
 
       - name: Validate plugins.json
         run: |
           chmod +x tools/validate_hub.py
           python3 tools/validate_hub.py
+
+      # ── tools 门禁脚本自身进 pytest 常驻单测：validate_hub 逐分支
+      #    fail-closed 用例 + minisign 签名/验签回路（生成密钥，不依赖
+      #    CI secret）+ 聚合器登记表与门禁白名单同源断言。
+      - name: Unit tests (tools gate scripts & minisign implementation)
+        run: python3 -m pytest tests/ -v
