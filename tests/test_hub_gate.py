@@ -11,6 +11,7 @@
 """
 import base64
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -83,10 +84,15 @@ def make_good_index() -> dict:
     }
 
 
-def run_gate(tmp_path: Path):
+def run_gate(tmp_path: Path, env: dict | None = None):
+    # 默认 HUB_OFFLINE=1：单测不依赖网络；跨仓版本门禁用例经 env 注入成员仓版本。
+    proc_env = dict(os.environ)
+    proc_env["HUB_OFFLINE"] = "1"
+    if env:
+        proc_env.update(env)
     return subprocess.run(
         [sys.executable, str(TOOLS / "validate_hub.py")],
-        cwd=tmp_path, capture_output=True, text=True, timeout=60,
+        cwd=tmp_path, capture_output=True, text=True, timeout=60, env=proc_env,
     )
 
 
@@ -186,6 +192,43 @@ def test_bad_minhost_rejected(tmp_path):
     _bad(tmp_path, lambda i: i["plugins"][2].update(minHost=0), "minHost 应为正整数")
 
 
+# ── 跨仓版本门禁（FIND-06）：索引 version ↔ 成员仓 plugin.json version ─────
+def _member_versions(index: dict) -> dict:
+    return {p["repo"]: p["version"] for p in index["plugins"]}
+
+
+def test_cross_repo_version_match_passes(tmp_path):
+    idx = make_good_index()
+    write_index(tmp_path, idx)
+    r = run_gate(tmp_path, env={
+        "HUB_OFFLINE": "",
+        "HUB_MEMBER_VERSIONS": json.dumps(_member_versions(idx)),
+    })
+    assert r.returncode == 0, f"stderr:\n{r.stderr}"
+    assert "插件索引校验通过" in r.stdout
+
+
+def test_cross_repo_version_stale_index_rejected(tmp_path):
+    idx = make_good_index()
+    versions = _member_versions(idx)
+    versions["abyss-tool/abyss-plugin-linux"] = "9.9.9"  # 成员仓已升版，索引陈旧
+    write_index(tmp_path, idx)
+    r = run_gate(tmp_path, env={
+        "HUB_OFFLINE": "",
+        "HUB_MEMBER_VERSIONS": json.dumps(versions),
+    })
+    assert r.returncode == 1, f"应被拒收\nstdout:\n{r.stdout}"
+    assert "跨仓版本门禁" in r.stderr
+    assert "索引陈旧或被手改" in r.stderr
+
+
+def test_cross_repo_version_offline_skips(tmp_path):
+    write_index(tmp_path, make_good_index())
+    r = run_gate(tmp_path)  # 默认 HUB_OFFLINE=1
+    assert r.returncode == 0
+    assert "跳过跨仓版本一致性校验" in r.stdout
+
+
 # ── minisign 实现：签名/验签回路（生成密钥，不依赖 secret）───────────────
 def _make_keypair():
     nacl = pytest.importorskip("nacl")
@@ -228,8 +271,9 @@ def test_sync_repos_track_active_engine_ids(tmp_path):
         "import validate_hub as vh, sync_index as si; "
         "print('@@' + json.dumps({'active': sorted(vh.ACTIVE_ENGINE_IDS), 'repos': si.REPOS}))"
     )
+    proc_env = dict(os.environ); proc_env["HUB_OFFLINE"] = "1"
     r = subprocess.run([sys.executable, "-c", code], cwd=tmp_path,
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True, timeout=60, env=proc_env)
     assert r.returncode == 0, f"stderr:\n{r.stderr}"
     line = [ln for ln in r.stdout.splitlines() if ln.startswith("@@")][-1]
     data = json.loads(line[2:])
