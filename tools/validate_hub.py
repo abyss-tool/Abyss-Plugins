@@ -14,11 +14,16 @@ hubVersion 0.4.0 增量（DC-100 §5 / SRS-102 FR-004 / ADR-100 D-4）：
   - 瘦客户端（声明 depends 而无 provides）不得出现 shizuku 声明
     （授权收敛至 Linux 插件唯一持有方，APP-100 FR-001）；
   - provides / capabilities / assetChannel 形态校验；
-  - 归档 id 一律拒收（含 abyss-plugin-virtual-machine）。
+  - 归档 id 一律拒收（含 abyss-plugin-virtual-machine）；
+  - 跨仓版本门禁（FIND-06）：索引内每条 version 必须与成员仓 main 分支
+    plugin.json 的 version 一致 —— 成员仓升版而索引未滚动（索引陈旧）、
+    或索引被手改时 fail-closed；HUB_OFFLINE=1 可跳过（仅限本地离线）。
 """
 import json
+import os
 import re
 import sys
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -227,6 +232,42 @@ for p in plugins:
             fail(f"{where}: depends[{dep_id}].optional=false 时 reason 必填且 ≥10 字符（DC-100 §3）")
         if item.get("optional") is True:
             fail(f"{where}: depends[{dep_id}].optional=true 仅为过渡期形态 —— 收口后一律 fail-closed（ADR-100 §5）")
+
+# ── 跨仓版本门禁（FIND-06）：索引 version ↔ 成员仓 plugin.json version ──
+# 索引是聚合快照：成员仓升版而索引未滚动时，宿主会把陈旧版本当最新；
+# 本门禁逐条比对，不一致即 fail-closed（提示滚动 Sync Index）。
+# HUB_OFFLINE=1 跳过（本地离线开发）；HUB_MEMBER_VERSIONS(JSON) 为测试注入位。
+
+def member_version(repo: str) -> str | None:
+    override = os.environ.get("HUB_MEMBER_VERSIONS")
+    if override is not None:
+        return json.loads(override).get(repo)
+    url = f"https://raw.githubusercontent.com/{repo}/main/plugin.json"
+    req = urllib.request.Request(url, headers={"User-Agent": "abyss-hub-gate"})
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8")).get("version")
+
+
+if os.environ.get("HUB_OFFLINE") == "1":
+    print("[hub-ci] ⚠ HUB_OFFLINE=1：跳过跨仓版本一致性校验（仅限本地离线）")
+else:
+    for _p in plugins:
+        _repo = _p.get("repo", "")
+        _idx = _p.get("version")
+        try:
+            _member = member_version(_repo)
+        except Exception as _e:  # noqa: BLE001 —— 拉不到即不可核实，fail-closed
+            fail(f"跨仓版本门禁：拉取 {_repo}/plugin.json 失败 → {_e}（不可核实即拒绝）")
+            continue
+        if _member != _idx:
+            fail(
+                f"跨仓版本门禁：{_p.get('id')} 索引 version={_idx!r} "
+                f"≠ 成员仓 plugin.json version={_member!r} —— 索引陈旧或被手改，"
+                f"请触发 Sync Index 重新聚合"
+            )
 
 if errors:
     print(f"[hub-ci] ✗ {len(errors)} 处校验失败：", file=sys.stderr)
