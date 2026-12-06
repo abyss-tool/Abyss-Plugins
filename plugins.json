@@ -1,6 +1,6 @@
 {
   "schema": "abyss-plugin-index-v1",
-  "generatedAt": "2026-11-28T15:04:11Z",
+  "generatedAt": "2026-12-06T20:11:19Z",
   "hubVersion": "0.4.0",
   "plugins": [
     {
@@ -8,7 +8,7 @@
       "name": "应用构建器",
       "repo": "abyss-tool/abyss-plugin-app-builder",
       "category": "dev",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "minHost": 2,
       "minApp": "0.10.0",
       "summary": "手机端 APK 构建：静态预检 + Anpyra / aapt2 固定壳 / 标准 Gradle 三路径，依赖 Linux 插件提供的运行环境。",
@@ -81,7 +81,7 @@
       "name": "Linux 运行环境",
       "repo": "abyss-tool/abyss-plugin-linux",
       "category": "tools",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "minHost": 2,
       "minApp": "0.10.0",
       "summary": "自包含 Linux 运行环境：PRoot 用户态 + QEMU 完整系统双执行域，统一 RuntimeSession 会话与 Shizuku 统一授权，唯一向生态提供 linux-runtime-v1 能力。",
