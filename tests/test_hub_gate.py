@@ -236,3 +236,49 @@ def test_sync_repos_track_active_engine_ids(tmp_path):
     # 聚合器只允许聚合门禁白名单内的仓库（HUB-014：归档仓永不回归）
     assert set(data["repos"]) == set(data["active"])
     assert len(data["repos"]) == 3
+
+
+# ── C-04：README 插件矩阵 ↔ plugins.json 零漂移 ──────────────────────
+GOOD_README = """# Hub
+
+## 插件矩阵（三个引擎级插件）
+
+| | 插件 | ID | 分类 | 说明 |
+| --- | --- | --- | --- | --- |
+| 🏗 | 应用构建器 | `abyss-plugin-app-builder` | 开发与构建 | 旗舰 |
+| 🦠 | 病毒拦截 | `abyss-plugin-virus-guard` | 系统 | 特征引擎 |
+| 🐧 | Linux 运行环境 | `abyss-plugin-linux` | 工具 | PRoot + QEMU 双执行域 |
+
+> **已内置化（归档）**：`abyss-plugin-terminal` 等 14 仓。
+"""
+
+
+def write_readme(tmp_path: Path, text: str) -> None:
+    (tmp_path / "README.md").write_text(text, encoding="utf-8")
+
+
+def test_readme_matrix_consistent_passes(tmp_path):
+    write_index(tmp_path, make_good_index())
+    write_readme(tmp_path, GOOD_README)
+    r = run_gate(tmp_path)
+    assert r.returncode == 0, f"stderr:\n{r.stderr}"
+
+
+def test_readme_matrix_archived_id_rejected(tmp_path):
+    write_index(tmp_path, make_good_index())
+    write_readme(tmp_path, GOOD_README.replace(
+        "`abyss-plugin-linux` | 工具",
+        "`abyss-plugin-virtual-machine` | 沙箱", 1))
+    r = run_gate(tmp_path)
+    assert r.returncode == 1
+    assert "归档 id" in r.stderr and "abyss-plugin-virtual-machine" in r.stderr
+
+
+def test_readme_matrix_missing_active_id_rejected(tmp_path):
+    write_index(tmp_path, make_good_index())
+    write_readme(tmp_path, "".join(
+        l for l in GOOD_README.splitlines(keepends=True)
+        if "abyss-plugin-linux" not in l))
+    r = run_gate(tmp_path)
+    assert r.returncode == 1
+    assert "缺活跃引擎 id" in r.stderr and "abyss-plugin-linux" in r.stderr

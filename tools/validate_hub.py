@@ -14,7 +14,10 @@ hubVersion 0.4.0 增量（DC-100 §5 / SRS-102 FR-004 / ADR-100 D-4）：
   - 瘦客户端（声明 depends 而无 provides）不得出现 shizuku 声明
     （授权收敛至 Linux 插件唯一持有方，APP-100 FR-001）；
   - provides / capabilities / assetChannel 形态校验；
-  - 归档 id 一律拒收（含 abyss-plugin-virtual-machine）。
+  - 归档 id 一律拒收（含 abyss-plugin-virtual-machine）；
+  - C-04（2026-12-08）：README 插件矩阵 ↔ plugins.json 零漂移 —— 矩阵
+    必须覆盖全部活跃引擎 id，且不得出现归档 id（矩阵曾仍指向已归档的
+    abyss-plugin-virtual-machine 而索引第三位是 abyss-plugin-linux）。
 """
 import json
 import re
@@ -56,6 +59,21 @@ errors = []
 
 def fail(msg):
     errors.append(msg)
+
+
+# ── C-04：README 插件矩阵 ↔ plugins.json 零漂移 ────────────────────────
+# README 缺失（如在临时目录跑门禁）时跳过 —— 仓库内恒存在。
+_readme = Path("README.md")
+if _readme.is_file():
+    _text = _readme.read_text(encoding="utf-8")
+    _m = re.search(r"## 插件矩阵.*?(?=\n## |\n> \*\*已内置化)", _text, re.DOTALL)
+    _matrix_ids = set(re.findall(r"`(abyss-plugin-[a-z0-9-]+)`", _m.group(0))) if _m else set()
+    for _pid in ACTIVE_ENGINE_IDS:
+        if _pid not in _matrix_ids:
+            fail(f"README 插件矩阵缺活跃引擎 id → {_pid}（C-04：矩阵与索引零漂移）")
+    _leaked = _matrix_ids & ARCHIVED_IDS
+    if _leaked:
+        fail(f"README 插件矩阵出现归档 id → {sorted(_leaked)}（应指向活跃引擎，C-04）")
 
 
 # ── N-SEC-001：plugins.json detached 签名断言（存在必可验；缺失告警）──
