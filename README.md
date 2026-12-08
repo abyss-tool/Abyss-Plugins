@@ -21,8 +21,8 @@ App 拉取该索引渲染插件列表；每个插件是独立仓库（独立 CI 
 > 工具、v0.3 伪装四件套、**v0.8.0 六个重型插件（终端 / Python / 沙箱 /
 > 媒体 / 网络 / 备份）**相继并入主壳 `ToolStatus.BUILT_IN`，对应仓库全部
 > 归档。插件生态收缩为「自带完整引擎」的三个代表 —— 应用构建器（构建
-> 底座）/ 病毒拦截（特征引擎）/ 虚拟机（QEMU）。框架预览期：APK 资产
-> 自各自发布流水线起发布。
+> 底座）/ 病毒拦截（特征引擎）/ Linux 运行环境（PRoot + QEMU；ADR-100
+> 起收编原虚拟机的 QEMU 执行域）。框架预览期：APK 资产自各自发布流水线起发布。
 
 ## 插件矩阵（三个引擎级插件）
 
@@ -30,7 +30,7 @@ App 拉取该索引渲染插件列表；每个插件是独立仓库（独立 CI 
 | --- | --- | --- | --- | --- |
 | 🏗 | [应用构建器](https://github.com/abyss-tool/abyss-plugin-app-builder) | `abyss-plugin-app-builder` | 开发与构建 | 旗舰：Alpine+PRoot 三路径 APK 构建 · **Shizuku 独立授权** |
 | 🦠 | [病毒拦截](https://github.com/abyss-tool/abyss-plugin-virus-guard) | `abyss-plugin-virus-guard` | 系统 | 🆕 v0.8.0：安装事件拦截 + ClamAV 级特征引擎 + VirusTotal 云查询 · **Shizuku 独立授权** |
-| 🖳 | [虚拟机](https://github.com/abyss-tool/abyss-plugin-virtual-machine) | `abyss-plugin-virtual-machine` | 沙箱 | 🆕 v0.8.0：QEMU 级完整虚拟机（ARM/x86 镜像 + VNC）· **Shizuku 独立授权** |
+| 🐧 | [Linux 运行环境](https://github.com/abyss-tool/abyss-plugin-linux) | `abyss-plugin-linux` | 工具 | 自包含 Linux 运行环境：PRoot 用户态 + QEMU 双执行域 · `linux-runtime-v1` 唯一提供方 · **Shizuku 统一授权** |
 
 > **已内置化（归档）**：`abyss-plugin-app-manager` / `abyss-plugin-shizuku-kit` /
 > `abyss-plugin-automation` / `abyss-plugin-island` / `abyss-plugin-wallpaper` /
