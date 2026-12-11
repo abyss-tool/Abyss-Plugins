@@ -1,6 +1,6 @@
 {
   "schema": "abyss-plugin-index-v1",
-  "generatedAt": "2026-12-06T20:11:19Z",
+  "generatedAt": "2026-12-11T17:04:43Z",
   "hubVersion": "0.4.0",
   "plugins": [
     {
@@ -8,7 +8,7 @@
       "name": "应用构建器",
       "repo": "abyss-tool/abyss-plugin-app-builder",
       "category": "dev",
-      "version": "0.3.0",
+      "version": "0.4.1",
       "minHost": 2,
       "minApp": "0.10.0",
       "summary": "手机端 APK 构建：静态预检 + Anpyra / aapt2 固定壳 / 标准 Gradle 三路径，依赖 Linux 插件提供的运行环境。",
