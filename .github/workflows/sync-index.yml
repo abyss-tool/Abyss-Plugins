@@ -19,6 +19,10 @@ on:
     branches: [main]
     paths:
       - 'tools/sync_index.py'
+  # PR 改聚合器 / 门禁时在 PR 分支头跑（签名密钥只在 Actions 里可用；
+  # 签名落在 PR 分支上，hub-ci 验签随之转绿 —— 与插件仓 sign-channel 同款修复）。
+  pull_request:
+    branches: [main]
 
 concurrency:
   group: sync-index
@@ -33,8 +37,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout
+      - name: Checkout (PR 分支头)
         uses: actions/checkout@v4
+        with:
+          # pull_request 事件钉 PR 分支头（否则 detached merge commit，
+          # 下面的 git push 无处可去 —— 与插件仓 sign-channel 同款修复）。
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -84,6 +92,11 @@ jobs:
             echo "[sync] 无变化，无需提交"
           else
             git commit -m "chore(index): 聚合成员仓库 → plugins.json 自动滚动（含 N-SEC-001 签名）[skip ci]"
-            git push
+            # PR 事件把聚合结果（含重签）推回 PR 分支头；push/定时事件保持原 ref 推法。
+            if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+              git push origin "HEAD:$GITHUB_HEAD_REF"
+            else
+              git push
+            fi
             echo "[sync] ✓ 索引已提交（清单 + detached 签名原子入库）"
           fi

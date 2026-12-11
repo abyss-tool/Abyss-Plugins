@@ -52,7 +52,7 @@ REPOS = [
 INDEX_PATH = "plugins.json"
 # hubVersion 语义化滚动：0.3.0 → 0.4.0（索引字段增量：depends / provides /
 # capabilities / assetChannel / minHost 透传，DC-100 §4）。
-HUB_VERSION = "0.4.0"
+HUB_VERSION = "0.5.0"
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 UA = "abyss-plugin-hub-sync/1.1"
 
@@ -161,6 +161,13 @@ def main() -> None:
         shizuku = manifest.get("shizuku")
         if isinstance(shizuku, dict):
             entry["shizuku"] = shizuku
+        # ── hubVersion 0.5.0 增量：APK 类插件的 Android 包名透传（宿主
+        #    据此把「包名 → 插件 id」登记进 Linux 消费方信任源，替代静态名单；
+        #    manifest 缺该字段的旧插件不透传，宿主回退静态登记）──────────
+        package_name = manifest.get("packageName")
+        if isinstance(package_name, str) and package_name.strip():
+            entry["packageName"] = package_name.strip()
+
         # ── hubVersion 0.4.0 增量：v2 manifest 字段透传（DC-100 §4，
         #    不手工维护 —— 宿主 PluginBroker 依赖解析的事实源）──────────
         for field in ("provides", "depends", "assetChannel"):
@@ -209,10 +216,22 @@ def main() -> None:
 
     if not changed:
         print(f"[sync] 索引无变化（{len(entries)} 个插件），跳过提交")
-        # ── N-SEC-001 补签：索引静止但签名缺失（首签落地前常态）——
-        # 材料可用时幂等补签（镜像 main 的补签语义，不产生空提交）。
+        # ── N-SEC-001 补签：索引静止但签名缺失（首签落地前常态），或磁盘
+        # 上的签名与磁盘内容不配对（rebase / 手改后的常态）—— 材料可用
+        # 时幂等补签（不产生空提交）。
+        def _sig_mismatch() -> bool:
+            try:
+                return not minisign_py.verify(
+                    args.pubkey_file.read_text(encoding="utf-8"),
+                    sig_path.read_text(encoding="ascii"),
+                    Path(INDEX_PATH).read_bytes(),
+                )
+            except Exception:
+                return True
+
         if (args.seed_file and args.pubkey_file
-                and Path(INDEX_PATH).exists() and not sig_path.exists()):
+                and Path(INDEX_PATH).exists()
+                and (not sig_path.exists() or _sig_mismatch())):
             try:
                 seed, keynum, _ = minisign_py.load_seed(
                     args.seed_file.read_text(encoding="utf-8"),
@@ -223,7 +242,7 @@ def main() -> None:
                 sig = minisign_py.sign_message(
                     seed, keynum, existing_raw,
                     "signature from abyss release key", "plugins.json")
-                if not minisign_py.verify(pubkey_text, sig, index_raw):
+                if not minisign_py.verify(pubkey_text, sig, existing_raw):
                     print("[sync] ✗ 补签自验失败 —— 拒绝写入", file=sys.stderr)
                     sys.exit(1)
                 sig_path.write_text(sig, encoding="ascii")

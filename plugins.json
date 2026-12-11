@@ -1,7 +1,7 @@
 {
   "schema": "abyss-plugin-index-v1",
   "generatedAt": "2026-12-11T17:04:43Z",
-  "hubVersion": "0.4.0",
+  "hubVersion": "0.5.0",
   "plugins": [
     {
       "id": "abyss-plugin-app-builder",
@@ -41,7 +41,8 @@
           "reason": "构建需要 Linux 运行环境（PRoot 用户态 / QEMU 完整系统），由 Linux 插件统一提供并持有 Shizuku 授权。"
         }
       ],
-      "changelogUrl": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-app-builder/main/CHANGELOG.md"
+      "changelogUrl": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-app-builder/main/CHANGELOG.md",
+      "packageName": "com.abyss.plugin.appbuilder"
     },
     {
       "id": "abyss-plugin-virus-guard",
@@ -169,7 +170,8 @@
             "mediator": "PluginBroker"
           }
         }
-      }
+      },
+      "packageName": "com.abyss.plugin.linux"
     }
   ]
 }
