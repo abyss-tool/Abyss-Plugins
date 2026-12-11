@@ -19,6 +19,10 @@ on:
     branches: [main]
     paths:
       - 'tools/sync_index.py'
+  # PR 改聚合器 / 门禁时在 PR 分支头跑（签名密钥只在 Actions 里可用；
+  # 签名落在 PR 分支上，hub-ci 验签随之转绿 —— 与插件仓 sign-channel 同款修复）。
+  pull_request:
+    branches: [main]
 
 concurrency:
   group: sync-index

@@ -52,7 +52,7 @@ REPOS = [
 INDEX_PATH = "plugins.json"
 # hubVersion 语义化滚动：0.3.0 → 0.4.0（索引字段增量：depends / provides /
 # capabilities / assetChannel / minHost 透传，DC-100 §4）。
-HUB_VERSION = "0.4.0"
+HUB_VERSION = "0.5.0"
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 UA = "abyss-plugin-hub-sync/1.1"
 
@@ -161,6 +161,13 @@ def main() -> None:
         shizuku = manifest.get("shizuku")
         if isinstance(shizuku, dict):
             entry["shizuku"] = shizuku
+        # ── hubVersion 0.5.0 增量：APK 类插件的 Android 包名透传（宿主
+        #    据此把「包名 → 插件 id」登记进 Linux 消费方信任源，替代静态名单；
+        #    manifest 缺该字段的旧插件不透传，宿主回退静态登记）──────────
+        package_name = manifest.get("packageName")
+        if isinstance(package_name, str) and package_name.strip():
+            entry["packageName"] = package_name.strip()
+
         # ── hubVersion 0.4.0 增量：v2 manifest 字段透传（DC-100 §4，
         #    不手工维护 —— 宿主 PluginBroker 依赖解析的事实源）──────────
         for field in ("provides", "depends", "assetChannel"):

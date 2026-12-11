@@ -99,8 +99,8 @@ else:
 data = json.loads(Path("plugins.json").read_text(encoding="utf-8"))
 if data.get("schema") != "abyss-plugin-index-v1":
     fail("plugins.json.schema 应为 abyss-plugin-index-v1")
-if data.get("hubVersion") != "0.4.0":
-    fail(f"plugins.json.hubVersion 应为 0.4.0（v2 字段透传增量，DC-100 §4）→ {data.get('hubVersion')!r}")
+if data.get("hubVersion") != "0.5.0":
+    fail(f"plugins.json.hubVersion 应为 0.5.0（含 packageName 包名透传增量）→ {data.get('hubVersion')!r}")
 plugins = data.get("plugins", [])
 if len(plugins) != 3:
     fail(f"插件中心应恰好登记 3 个活跃引擎级插件（当前 {len(plugins)}）—— Linux 插件入位 / 虚拟机收编归档后的位次红线（SRS-102 FR-004）")
@@ -133,6 +133,12 @@ for p in plugins:
         fail(f"{where}: patchChannel 形态非法 → {p.get('patchChannel')!r}")
     if p.get("apk") is not None and not p["apk"].get("url"):
         fail(f"{where}: apk.url 缺失")
+    # ── hubVersion 0.5.0：APK 类插件包名（可选；宿主动态登记消费方的依据）──
+    pkg_name = p.get("packageName")
+    if pkg_name is not None:
+        if not isinstance(pkg_name, str) or not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", str(pkg_name)):
+            fail(f"{where}: packageName 形态非法 → {pkg_name!r}")
+
     # ── T6(N-EXP-001)透明度可选字段校验(有声明才校验)──────────
     _ANTI = {"Root", "Accessibility", "Network", "Experimental"}
     af = p.get("antiFeatures")
@@ -251,5 +257,5 @@ if errors:
     for e in errors:
         print(f"  - {e}", file=sys.stderr)
     sys.exit(1)
-print(f"[hub-ci] ✓ 插件索引校验通过（{len(plugins)} 个活跃引擎级插件 · hubVersion 0.4.0 · "
+print(f"[hub-ci] ✓ 插件索引校验通过（{len(plugins)} 个活跃引擎级插件 · hubVersion 0.5.0 · "
       f"依赖图无环且指向未归档 id）")
