@@ -1,6 +1,6 @@
 {
   "schema": "abyss-plugin-index-v1",
-  "generatedAt": "2026-12-11T17:04:43Z",
+  "generatedAt": "2026-12-13T20:52:28Z",
   "hubVersion": "0.5.0",
   "plugins": [
     {
@@ -32,6 +32,7 @@
         "v0.5 路径三：标准 Gradle 构建（ARM64 工具链 + 资源约束）",
         "v0.6 三选一交互层：预检提示 / 推荐标记 / 失败切换 / 会话状态隔离"
       ],
+      "packageName": "com.abyss.plugin.appbuilder",
       "depends": [
         {
           "pluginId": "abyss-plugin-linux",
@@ -41,8 +42,7 @@
           "reason": "构建需要 Linux 运行环境（PRoot 用户态 / QEMU 完整系统），由 Linux 插件统一提供并持有 Shizuku 授权。"
         }
       ],
-      "changelogUrl": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-app-builder/main/CHANGELOG.md",
-      "packageName": "com.abyss.plugin.appbuilder"
+      "changelogUrl": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-app-builder/main/CHANGELOG.md"
     },
     {
       "id": "abyss-plugin-virus-guard",
@@ -50,7 +50,7 @@
       "repo": "abyss-tool/abyss-plugin-virus-guard",
       "category": "system",
       "version": "0.1.0",
-      "minHost": 1,
+      "minHost": 2,
       "minApp": "0.8.0",
       "summary": "安装事件拦截 + 病毒特征引擎：ClamAV 级本地签名库 + VirusTotal 云查询 + 已装应用全盘扫描与处置面板，支持独立 Shizuku 授权（安装监听与静默处置）。",
       "icon": "🦠",
@@ -75,6 +75,14 @@
         "ownAuth": true,
         "reason": "安装事件拦截经 Shizuku（ADB shell 上下文）挂接 pm install-session 监听与静默卸载处置 —— 免 Shizuku 时降级为普通安装广播监听（仅提示，不能拦截）；本插件为独立 APK，按 Shizuku per-app 授权机制需单独授权一次。"
       },
+      "packageName": "com.abyss.plugin.virusguard",
+      "provides": [
+        {
+          "capability": "antivirus-engine-v1",
+          "since": "0.2.0",
+          "stable": true
+        }
+      ],
       "changelogUrl": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-virus-guard/main/CHANGELOG.md"
     },
     {
@@ -108,6 +116,7 @@
         "ownAuth": true,
         "reason": "PRoot/QEMU 引擎经 Shizuku 的 ADB shell 上下文（uid 2000）拉起，绕过普通应用沙箱对 ptrace 与内存锁的限制；本插件为独立 APK，按 per-app 授权机制需单独授权一次，且是全生态唯一持有方。"
       },
+      "packageName": "com.abyss.plugin.linux",
       "provides": [
         {
           "capability": "linux-runtime-v1",
@@ -170,8 +179,7 @@
             "mediator": "PluginBroker"
           }
         }
-      },
-      "packageName": "com.abyss.plugin.linux"
+      }
     }
   ]
 }
