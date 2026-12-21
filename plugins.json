@@ -1,6 +1,6 @@
 {
   "schema": "abyss-plugin-index-v1",
-  "generatedAt": "2026-12-21T13:42:29Z",
+  "generatedAt": "2026-12-21T13:43:23Z",
   "hubVersion": "0.6.0",
   "plugins": [
     {
@@ -173,7 +173,12 @@
         "FOREGROUND_SERVICE",
         "WAKE_LOCK"
       ],
-      "apk": null,
+      "apk": {
+        "url": "https://github.com/abyss-tool/abyss-plugin-linux/releases/download/v0.5.0/app-release.apk",
+        "sizeBytes": 13567519,
+        "sha256": "d77ffa2235b6fa4613f4907734d877891c95bf25ce81ac0b322e9773f4d7a480",
+        "releaseTag": "v0.5.0"
+      },
       "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-linux/main/patches/index.json",
       "roadmap": [
         "v0.5 Abyss Substratum M0：v3 契约族（linux-runtime-v2 能力描述符 / 协商 / 扩展声明）、常驻子态、错误码分级、软件包与文件面板扩展点",
