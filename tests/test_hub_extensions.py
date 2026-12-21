@@ -106,7 +106,8 @@ def test_release_matching_version_yields_apk(monkeypatch):
     monkeypatch.setattr(si, "fetch_json", lambda url: _release("v0.5.0"))
     apk, warning = si.latest_apk_asset("abyss-plugin-linux", "0.5.0")
     assert warning is None
-    assert apk == {"url": "https://example/x.apk", "sizeBytes": 926224, "sha256": "0" * 64}
+    assert apk == {"url": "https://example/x.apk", "sizeBytes": 926224, "sha256": "0" * 64,
+                   "releaseTag": "v0.5.0"}
 
 
 def test_release_mismatch_blanks_apk_and_warns(monkeypatch):
@@ -115,6 +116,30 @@ def test_release_mismatch_blanks_apk_and_warns(monkeypatch):
     apk, warning = si.latest_apk_asset("abyss-plugin-linux", "0.5.0")
     assert apk is None
     assert warning is not None and "v0.3.0" in warning and "0.5.0" in warning
+
+
+def test_apk_release_tag_must_match_version(tmp_path):
+    """门禁在索引内部复核：带 apk 的条目，其 releaseTag 必须与 version 一致。"""
+    index = make_good_index()
+    index["plugins"][2]["apk"] = {"url": "https://example/x.apk", "sha256": "0" * 64, "releaseTag": "v0.3.0"}
+    write_index(tmp_path, index)
+    r = run_gate(tmp_path)
+    assert r.returncode == 1 and "apk.releaseTag(v0.3.0) 与 version(0.2.0) 不一致" in r.stderr
+
+
+def test_apk_without_release_tag_rejected(tmp_path):
+    index = make_good_index()
+    index["plugins"][2]["apk"] = {"url": "https://example/x.apk", "sha256": "0" * 64}
+    write_index(tmp_path, index)
+    r = run_gate(tmp_path)
+    assert r.returncode == 1 and "apk.releaseTag 缺失" in r.stderr
+
+
+def test_apk_with_matching_release_tag_passes(tmp_path):
+    index = make_good_index()
+    index["plugins"][2]["apk"] = {"url": "https://example/x.apk", "sha256": "0" * 64, "releaseTag": "v0.2.0"}
+    write_index(tmp_path, index)
+    assert run_gate(tmp_path).returncode == 0
 
 
 def test_release_without_apk_asset_warns(monkeypatch):

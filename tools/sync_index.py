@@ -129,6 +129,9 @@ def latest_apk_asset(repo: str, version: str) -> tuple[dict | None, str | None]:
                 "url": asset.get("browser_download_url"),
                 "sizeBytes": asset.get("size", 0),
                 "sha256": sha,
+                # 资产所属 Release 的 tag：门禁据此在索引内部复核「下发的包就是该版本」，
+                # 无需联网（宿主解析 apk 对象时忽略未知键，前向兼容）。
+                "releaseTag": tag,
             }, None
     return None, f"{repo}: Release {tag} 没有 .apk 资产"
 
