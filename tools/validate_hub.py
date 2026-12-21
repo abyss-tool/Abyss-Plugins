@@ -26,7 +26,8 @@ hubVersion 0.6.0 增量（Abyss Substratum M0 · DC-024 `abyss-extension-v1`）�
     requiresCapabilities 必须命中索引内某个插件的 provides —— 宿主
     ExtensionRegistry 的仲裁前提是「声明本身合法」，坏声明在索引侧点名，
     不带病下发；
-  - hubVersion 只接受 0.6.0（0.5.0 仅在索引滚动过渡期被接受，已收口）。
+  - hubVersion 只接受 0.6.0（0.5.0 仅在索引滚动过渡期被接受，已收口）；
+  - `apk.releaseTag` ↔ `version`：已发布条目下发的安装包必须就是本条目声明的版本。
 """
 import json
 import re
@@ -187,6 +188,17 @@ for p in plugins:
         sha = p["apk"].get("sha256")
         if not isinstance(sha, str) or not re.match(r"^[0-9a-fA-F]{64}$", sha):
             fail(f"{where}: apk.sha256 缺失或非 64 位十六进制 → {sha!r}")
+        # ── hubVersion 0.6.0：下发的 APK 必须就是本条目声明的版本 ──────────
+        #    apk.releaseTag 由聚合器取自 Release 本身；与 version 对不上即拒收
+        #    （索引被手改 / 聚合器回归时的索引内兜底，不依赖联网核对）。
+        tag = p["apk"].get("releaseTag")
+        if not isinstance(tag, str) or not tag:
+            fail(f"{where}: apk.releaseTag 缺失（聚合器应带上资产所属 Release 的 tag）")
+        else:
+            tag_version = tag[1:] if tag[:1] in ("v", "V") else tag
+            if tag_version != p.get("version"):
+                fail(f"{where}: apk.releaseTag({tag}) 与 version({p.get('version')}) 不一致 —— "
+                     "下发的安装包不是本条目声明的版本")
     shizuku = p.get("shizuku")
     if shizuku is not None:
         if not isinstance(shizuku, dict):

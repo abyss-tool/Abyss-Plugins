@@ -57,7 +57,8 @@ permissions / shizuku（可选，独立授权声明）/ apk / patchChannel / roa
 
 宿主只认本索引里**经 minisign 签名**的扩展声明并按槽位仲裁（不采信 APK 自报），所以扩展
 元数据随索引一并签名下发；`apk` 只在插件仓最新 Release 的 tag 与 `version` 一致时才填入
-（如 `v0.5.0` ↔ `0.5.0`），否则置空并告警 —— 不把旧二进制当新版本下发。
+（如 `v0.5.0` ↔ `0.5.0`），否则置空并告警 —— 不把旧二进制当新版本下发。已填入的 `apk`
+带 `releaseTag`（资产所属 Release 的 tag），门禁在索引内部复核它与 `version` 一致。
 
 ## 纪律
 
