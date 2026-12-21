@@ -6,7 +6,7 @@
   - Release tag ↔ manifest 版本一致性：不一致 → apk 置空并告警（不把旧包当新版本下发）；
   - 门禁逐分支 fail-closed：类型 / 槽位 / id 唯一 / 特性 / 能力命中 / manifestVersion /
     negotiation / 槽位上限；
-  - hubVersion 过渡期：0.5.0 与 0.6.0 皆合法，其余拒收；
+  - hubVersion 只接受 0.6.0（过渡期已收口）；
   - 契约夹具三仓同源：本仓夹具与 abyss-plugin-linux / 主仓的夹具逐字节一致
     （sha256 钉死；任一侧改契约必须三侧同步并走 ADR）。
 
@@ -131,16 +131,11 @@ def test_v3_index_with_extensions_passes(tmp_path):
     assert "5 个扩展声明" in r.stdout
 
 
-def test_hub_version_0_5_0_still_accepted_during_transition(tmp_path):
+@pytest.mark.parametrize("version", ["0.5.0", "0.4.0", "0.7.0", "1.0.0", None])
+def test_any_other_hub_version_rejected(tmp_path, version):
+    """索引已滚到 0.6.0：过渡期结束，其余版本号一律拒收（含回退到 0.5.0）。"""
     index = make_good_index()
-    index["hubVersion"] = "0.5.0"
-    write_index(tmp_path, index)
-    assert run_gate(tmp_path).returncode == 0
-
-
-def test_unknown_hub_version_rejected(tmp_path):
-    index = make_good_index()
-    index["hubVersion"] = "0.7.0"
+    index["hubVersion"] = version
     write_index(tmp_path, index)
     r = run_gate(tmp_path)
     assert r.returncode == 1 and "hubVersion 应为" in r.stderr
