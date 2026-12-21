@@ -26,8 +26,7 @@ hubVersion 0.6.0 增量（Abyss Substratum M0 · DC-024 `abyss-extension-v1`）�
     requiresCapabilities 必须命中索引内某个插件的 provides —— 宿主
     ExtensionRegistry 的仲裁前提是「声明本身合法」，坏声明在索引侧点名，
     不带病下发；
-  - 过渡期 hubVersion 接受 0.5.0 / 0.6.0（索引滚动前后的两种合法形态），
-    索引滚到 0.6.0 后由后续 PR 收口为仅 0.6.0。
+  - hubVersion 只接受 0.6.0（0.5.0 仅在索引滚动过渡期被接受，已收口）。
 """
 import json
 import re
@@ -51,7 +50,7 @@ REQUIRED = ("id", "name", "repo", "category", "version", "minApp", "summary")
 # ── hubVersion 0.6.0：abyss-extension-v1 扩展声明（与 abyss-plugin-linux
 #    tools/extension_point_lint.py、主仓 core:plugin ExtensionRegistry 逐项镜像；
 #    新增类型 / 槽位须三侧同步并走 ADR）────────────────────────────────
-HUB_VERSIONS = ("0.5.0", "0.6.0")  # 过渡期：索引滚动前后两种合法形态
+HUB_VERSIONS = ("0.6.0",)  # 0.5.0 仅在索引滚动过渡期被接受；主线索引已是 0.6.0，收口为单一形态
 EXTENSION_TYPES = (
     "NAV_ENTRY", "WORKSPACE_PANEL", "TERMINAL_BACKEND", "FILE_SYSTEM", "DISPLAY_BRIDGE",
     "PORT_FORWARDER", "SNAPSHOT_STORE", "TASK_STEP", "SETTINGS_SECTION", "THEME_CONTRIB",
