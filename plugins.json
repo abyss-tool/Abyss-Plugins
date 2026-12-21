@@ -1,6 +1,6 @@
 {
   "schema": "abyss-plugin-index-v1",
-  "generatedAt": "2026-12-21T13:22:38Z",
+  "generatedAt": "2026-12-21T13:37:47Z",
   "hubVersion": "0.6.0",
   "plugins": [
     {
@@ -58,7 +58,8 @@
       "apk": {
         "url": "https://github.com/abyss-tool/abyss-plugin-virus-guard/releases/download/v0.1.0/app-release.apk",
         "sizeBytes": 665856,
-        "sha256": "ea96be0c6a6603e59342f144073e275b3dffd53d674bfeb400f3eb7eed500d66"
+        "sha256": "ea96be0c6a6603e59342f144073e275b3dffd53d674bfeb400f3eb7eed500d66",
+        "releaseTag": "v0.1.0"
       },
       "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-virus-guard/main/patches/index.json",
       "roadmap": [
