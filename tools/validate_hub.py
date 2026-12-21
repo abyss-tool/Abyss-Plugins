@@ -18,6 +18,16 @@ hubVersion 0.4.0 增量（DC-100 §5 / SRS-102 FR-004 / ADR-100 D-4）：
   - C-04（2026-12-08）：README 插件矩阵 ↔ plugins.json 零漂移 —— 矩阵
     必须覆盖全部活跃引擎 id，且不得出现归档 id（矩阵曾仍指向已归档的
     abyss-plugin-virtual-machine 而索引第三位是 abyss-plugin-linux）。
+
+hubVersion 0.6.0 增量（Abyss Substratum M0 · DC-024 `abyss-extension-v1`）：
+  - 透传 plugin.json v3 的 manifestVersion / negotiation / extensions[]；
+  - 扩展声明逐条校验：类型白名单（封顶 10 种）、槽位白名单（6 个）与
+    「槽位接受该类型」、id 全局唯一、requiresFeatures ∈ 特性全集、
+    requiresCapabilities 必须命中索引内某个插件的 provides —— 宿主
+    ExtensionRegistry 的仲裁前提是「声明本身合法」，坏声明在索引侧点名，
+    不带病下发；
+  - 过渡期 hubVersion 接受 0.5.0 / 0.6.0（索引滚动前后的两种合法形态），
+    索引滚到 0.6.0 后由后续 PR 收口为仅 0.6.0。
 """
 import json
 import re
@@ -38,6 +48,29 @@ ASSET_CHANNEL = re.compile(
 CAPABILITY_ID = re.compile(r"^[a-z0-9-]+-v[0-9]+$")
 VERSION_RANGE = re.compile(r"^>=\d+\.\d+\.\d+(\s+<\d+\.\d+\.\d+)?$")
 REQUIRED = ("id", "name", "repo", "category", "version", "minApp", "summary")
+# ── hubVersion 0.6.0：abyss-extension-v1 扩展声明（与 abyss-plugin-linux
+#    tools/extension_point_lint.py、主仓 core:plugin ExtensionRegistry 逐项镜像；
+#    新增类型 / 槽位须三侧同步并走 ADR）────────────────────────────────
+HUB_VERSIONS = ("0.5.0", "0.6.0")  # 过渡期：索引滚动前后两种合法形态
+EXTENSION_TYPES = (
+    "NAV_ENTRY", "WORKSPACE_PANEL", "TERMINAL_BACKEND", "FILE_SYSTEM", "DISPLAY_BRIDGE",
+    "PORT_FORWARDER", "SNAPSHOT_STORE", "TASK_STEP", "SETTINGS_SECTION", "THEME_CONTRIB",
+)
+EXTENSION_SLOTS = {
+    "nav": (("NAV_ENTRY",), 8),
+    "workspace": (("WORKSPACE_PANEL", "DISPLAY_BRIDGE"), 12),
+    "panel": (("WORKSPACE_PANEL", "FILE_SYSTEM", "SNAPSHOT_STORE"), 12),
+    "terminal": (("TERMINAL_BACKEND",), 4),
+    "settings": (("SETTINGS_SECTION", "THEME_CONTRIB"), 16),
+    "service": (("PORT_FORWARDER", "TASK_STEP"), 32),
+}
+FEATURES = (
+    "EXEC", "PTY", "FILE_IO", "PKG_INSTALL", "PORT_FORWARD", "VNC", "SNAPSHOT",
+    "RESIDENT_SESSION", "REAL_KERNEL", "PRIVATE_NETSTACK", "SERVICE_LIFECYCLE",
+)
+EXTENSION_ID = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*$")
+EXTENSION_REQUIRED = ("id", "type", "provides", "slot", "version")
+NEGOTIATION_POLICIES = ("STRICT", "DEGRADE", "PROVISIONAL")
 CATEGORIES = {"terminal", "system", "sandbox", "disguise", "media",
               "automation", "desktop", "network", "data", "tools", "dev"}
 # 归档仓库（v0.8.0 大内置化 13 仓 + ADR-100 D-4 虚拟机收编）—— 不得再入位
@@ -99,8 +132,8 @@ else:
 data = json.loads(Path("plugins.json").read_text(encoding="utf-8"))
 if data.get("schema") != "abyss-plugin-index-v1":
     fail("plugins.json.schema 应为 abyss-plugin-index-v1")
-if data.get("hubVersion") != "0.5.0":
-    fail(f"plugins.json.hubVersion 应为 0.5.0（含 packageName 包名透传增量）→ {data.get('hubVersion')!r}")
+if data.get("hubVersion") not in HUB_VERSIONS:
+    fail(f"plugins.json.hubVersion 应为 {' / '.join(HUB_VERSIONS)}（0.6.0 起透传扩展声明）→ {data.get('hubVersion')!r}")
 plugins = data.get("plugins", [])
 if len(plugins) != 3:
     fail(f"插件中心应恰好登记 3 个活跃引擎级插件（当前 {len(plugins)}）—— Linux 插件入位 / 虚拟机收编归档后的位次红线（SRS-102 FR-004）")
@@ -213,6 +246,84 @@ for p in plugins:
                 if not isinstance(ttl, int) or not (0 < ttl <= 300):
                     fail(f"{where}: capabilities[{cap}].auth.grantTtlSec 应 ≤300 → {ttl!r}")
 
+# ── hubVersion 0.6.0：扩展声明逐条校验（宿主仲裁的前提是声明本身合法）────
+def validate_extension_declarations(entry: dict, provided: set[str]) -> None:
+    where = f"plugins.json[{entry.get('id')}]"
+    negotiation = entry.get("negotiation")
+    if negotiation is not None and negotiation not in NEGOTIATION_POLICIES:
+        fail(f"{where}: negotiation 应为 STRICT / DEGRADE / PROVISIONAL → {negotiation!r}")
+    manifest_version = entry.get("manifestVersion")
+    if manifest_version is not None and (not isinstance(manifest_version, int) or isinstance(manifest_version, bool)
+                                         or manifest_version != 3):
+        fail(f"{where}: manifestVersion 应为 3 → {manifest_version!r}")
+    extensions = entry.get("extensions")
+    if extensions is None:
+        return
+    if not isinstance(extensions, list):
+        fail(f"{where}: extensions 应为数组（abyss-extension-v1）")
+        return
+    if extensions and manifest_version != 3:
+        fail(f"{where}: 声明了 extensions 就必须带 manifestVersion=3（plugin.json v3）")
+    per_slot: dict[str, int] = {}
+    for i, item in enumerate(extensions):
+        loc = f"{where}.extensions[{i}]"
+        if not isinstance(item, dict):
+            fail(f"{loc}: 应为对象 → {item!r}")
+            continue
+        for field in EXTENSION_REQUIRED:
+            if not item.get(field):
+                fail(f"{loc}: 缺少必填字段 {field}")
+        ext_id = str(item.get("id", ""))
+        if ext_id and not EXTENSION_ID.match(ext_id):
+            fail(f"{loc}: id 形态非法 → {ext_id!r}（推荐以插件 id 为前缀）")
+        if ext_id in _EXTENSION_IDS:
+            fail(f"{loc}: id 重复 → {ext_id}（X_EXT_DUPLICATE_ID，扩展点 id 全局唯一）")
+        _EXTENSION_IDS.add(ext_id)
+        ext_type = item.get("type")
+        if ext_type not in EXTENSION_TYPES:
+            fail(f"{loc}: type 未登记 → {ext_type!r}（X_EXT_TYPE_UNKNOWN，白名单封顶 10 种）")
+        slot = item.get("slot")
+        if not isinstance(slot, str) or slot not in EXTENSION_SLOTS:
+            fail(f"{loc}: slot 不在槽位白名单 → {slot!r}（X_EXT_SLOT_DENIED）")
+        elif ext_type in EXTENSION_TYPES and ext_type not in EXTENSION_SLOTS[slot][0]:
+            fail(f"{loc}: 槽位 {slot} 不接受类型 {ext_type}（X_EXT_SLOT_DENIED）")
+        else:
+            per_slot[slot] = per_slot.get(slot, 0) + 1
+        provides = item.get("provides")
+        if not isinstance(provides, str) or not provides.strip():
+            fail(f"{loc}: provides 应为非空字符串")
+        if not SEMVER.match(str(item.get("version", ""))):
+            fail(f"{loc}: version 非法 SemVer → {item.get('version')!r}")
+        features = item.get("requiresFeatures", [])
+        if not isinstance(features, list) or any(f not in FEATURES for f in features):
+            fail(f"{loc}: requiresFeatures 含未登记特性 → {features!r}")
+        caps = item.get("requiresCapabilities", [])
+        if not isinstance(caps, list) or any(not isinstance(c, str) or not CAPABILITY_ID.match(c) for c in caps):
+            fail(f"{loc}: requiresCapabilities 应为能力 id 数组 → {caps!r}")
+        else:
+            missing = sorted(set(caps) - provided)
+            if missing:
+                fail(f"{loc}: requiresCapabilities 未命中索引内任何插件的 provides → {missing}（X_EXT_UNAVAILABLE）")
+        rank = item.get("rank", 0)
+        if not isinstance(rank, int) or isinstance(rank, bool) or not 0 <= rank <= 1000:
+            fail(f"{loc}: rank 应为 0..1000 的整数 → {rank!r}")
+        min_host_api = item.get("minHostApi", 3)
+        if not isinstance(min_host_api, int) or isinstance(min_host_api, bool) or min_host_api < 1:
+            fail(f"{loc}: minHostApi 应为正整数 → {min_host_api!r}")
+        for field, limit in (("title", 40), ("iconKey", 64), ("activity", 255)):
+            value = item.get(field, "")
+            if not isinstance(value, str) or len(value) > limit:
+                fail(f"{loc}: {field} 应为 ≤{limit} 字符的字符串 → {value!r}")
+    for slot, count in per_slot.items():
+        if count > EXTENSION_SLOTS[slot][1]:
+            fail(f"{where}: 槽位 {slot} 声明 {count} 个扩展点，超过上限 {EXTENSION_SLOTS[slot][1]}（X_EXT_SLOT_FULL）")
+
+
+_EXTENSION_IDS: set[str] = set()
+_ALL_PROVIDED: set[str] = set().union(*provides_map.values()) if provides_map else set()
+for _p in plugins:
+    validate_extension_declarations(_p, _ALL_PROVIDED)
+
 # ── depends 逐条校验（依赖解析事实源，宿主运行时二次校验）────────────────
 for p in plugins:
     where = f"plugins.json[{p.get('id')}]"
@@ -257,5 +368,6 @@ if errors:
     for e in errors:
         print(f"  - {e}", file=sys.stderr)
     sys.exit(1)
-print(f"[hub-ci] ✓ 插件索引校验通过（{len(plugins)} 个活跃引擎级插件 · hubVersion 0.5.0 · "
-      f"依赖图无环且指向未归档 id）")
+_ext_count = sum(len(p.get("extensions") or []) for p in plugins)
+print(f"[hub-ci] ✓ 插件索引校验通过（{len(plugins)} 个活跃引擎级插件 · hubVersion {data.get('hubVersion')} · "
+      f"依赖图无环且指向未归档 id · {_ext_count} 个扩展声明）")

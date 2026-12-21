@@ -1,7 +1,7 @@
 {
   "schema": "abyss-plugin-index-v1",
-  "generatedAt": "2026-12-13T20:52:28Z",
-  "hubVersion": "0.5.0",
+  "generatedAt": "2026-12-21T13:22:38Z",
+  "hubVersion": "0.6.0",
   "plugins": [
     {
       "id": "abyss-plugin-app-builder",
@@ -19,11 +19,7 @@
         "REQUEST_INSTALL_PACKAGES",
         "INTERNET"
       ],
-      "apk": {
-        "url": "https://github.com/abyss-tool/abyss-plugin-app-builder/releases/download/v0.2.0/app-release.apk",
-        "sizeBytes": 675012,
-        "sha256": "099358fbe1084101ce4951c217649219f7e75139c114ce41e60d69255ba33bd5"
-      },
+      "apk": null,
       "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-app-builder/main/patches/index.json",
       "roadmap": [
         "v0.2 依赖握手与会话编排（APP-100：四类失败引导 + SessionGrant 消费）",
@@ -90,27 +86,23 @@
       "name": "Linux 运行环境",
       "repo": "abyss-tool/abyss-plugin-linux",
       "category": "tools",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "minHost": 2,
       "minApp": "0.10.0",
-      "summary": "自包含 Linux 运行环境：PRoot 用户态 + QEMU 完整系统双执行域，统一 RuntimeSession 会话与 Shizuku 统一授权，唯一向生态提供 linux-runtime-v1 能力。",
+      "summary": "自包含 Linux 运行环境：PRoot 用户态（已落地）+ QEMU 完整系统 / UML 真内核（规划中）执行域，统一 RuntimeSession 会话与 Shizuku 统一授权；提供 linux-runtime-v1（稳定）与 linux-runtime-v2（协商 + 扩展点）能力，并以扩展点形式向宿主贡献状态 / 终端 / 软件包 / 文件面板。",
       "icon": "🐧",
       "permissions": [
         "INTERNET",
         "FOREGROUND_SERVICE",
         "WAKE_LOCK"
       ],
-      "apk": {
-        "url": "https://github.com/abyss-tool/abyss-plugin-linux/releases/download/v0.3.0/app-release.apk",
-        "sizeBytes": 926224,
-        "sha256": "c7fbe35bdfb8b5eeb175701af109f5308d5e099b46b32bbe19ece0a6791a2e3e"
-      },
+      "apk": null,
       "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-linux/main/patches/index.json",
       "roadmap": [
-        "v0.2 PRoot 域：rootfs 资产通道 + 会话状态机 + 探测降级链（M1）",
-        "v0.3 跨插件能力绑定：SessionGrant + 受限 ILinuxSession 代理（M1）",
-        "v0.4 QEMU 域：TCG 引擎 + 镜像 + VNC 回环 + 快照（M3）",
-        "v0.5 资产差量：vcdiff 差量更新与配额 LRU 收口（M4）"
+        "v0.5 Abyss Substratum M0：v3 契约族（linux-runtime-v2 能力描述符 / 协商 / 扩展声明）、常驻子态、错误码分级、软件包与文件面板扩展点",
+        "v0.6 M1：QEMU 完整系统域引擎接入（TCG + 镜像 + VNC 回环）与 UML 真内核域",
+        "v0.7 M2/M3：常驻会话与端口转发落地、宿主工作台槽位化、消费方改走扩展点",
+        "v0.8 M4：资产差量（vcdiff）与配额 LRU 收口、灰度与回滚演练"
       ],
       "shizuku": {
         "ownAuth": true,
@@ -122,6 +114,11 @@
           "capability": "linux-runtime-v1",
           "since": "0.2.0",
           "stable": true
+        },
+        {
+          "capability": "linux-runtime-v2",
+          "since": "0.5.0",
+          "stable": false
         }
       ],
       "assetChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-linux/main/assets/index.json",
@@ -178,8 +175,188 @@
             "grantTtlSec": 300,
             "mediator": "PluginBroker"
           }
+        },
+        "linux-runtime-v2": {
+          "capability": "linux-runtime-v2",
+          "provider": "abyss-plugin-linux",
+          "since": "0.5.0",
+          "stable": false,
+          "hostApi": 3,
+          "domains": [
+            {
+              "id": "PROOT_USERLAND",
+              "kernel": "shared-android",
+              "coldStartMs": 8000,
+              "features": [
+                "EXEC",
+                "PTY",
+                "FILE_IO",
+                "PKG_INSTALL"
+              ],
+              "plannedFeatures": [
+                "PORT_FORWARD",
+                "RESIDENT_SESSION",
+                "SERVICE_LIFECYCLE"
+              ],
+              "assets": [
+                "rootfs",
+                "toolchain"
+              ],
+              "residentCapable": false,
+              "implemented": true
+            },
+            {
+              "id": "QEMU_VM",
+              "kernel": "guest-linux",
+              "coldStartMs": 180000,
+              "features": [
+                "EXEC",
+                "PTY",
+                "FILE_IO",
+                "PKG_INSTALL",
+                "PORT_FORWARD",
+                "VNC",
+                "SNAPSHOT",
+                "RESIDENT_SESSION",
+                "REAL_KERNEL",
+                "PRIVATE_NETSTACK",
+                "SERVICE_LIFECYCLE"
+              ],
+              "assets": [
+                "image"
+              ],
+              "residentCapable": true,
+              "implemented": false
+            },
+            {
+              "id": "UML_GUEST",
+              "kernel": "guest-uml",
+              "coldStartMs": 20000,
+              "features": [
+                "EXEC",
+                "PTY",
+                "FILE_IO",
+                "PKG_INSTALL",
+                "PORT_FORWARD",
+                "RESIDENT_SESSION",
+                "REAL_KERNEL",
+                "PRIVATE_NETSTACK",
+                "SERVICE_LIFECYCLE"
+              ],
+              "assets": [
+                "image"
+              ],
+              "residentCapable": true,
+              "implemented": false
+            }
+          ],
+          "arch": [
+            "arm64"
+          ],
+          "limits": {
+            "maxMemoryMb": 2048,
+            "maxExecTimeoutSec": 1800,
+            "maxOutputBytes": 1048576,
+            "maxConcurrentExec": 1,
+            "defaultQuotaGb": 8
+          },
+          "auth": {
+            "shizuku": "ownAuth",
+            "grantTtlSec": 300,
+            "mediator": "PluginBroker"
+          }
         }
-      }
+      },
+      "manifestVersion": 3,
+      "negotiation": "DEGRADE",
+      "extensions": [
+        {
+          "id": "abyss-plugin-linux.status",
+          "type": "WORKSPACE_PANEL",
+          "provides": "status",
+          "slot": "workspace",
+          "version": "1.0.0",
+          "requiresFeatures": [
+            "EXEC"
+          ],
+          "requiresCapabilities": [
+            "linux-runtime-v1"
+          ],
+          "minHostApi": 3,
+          "rank": 10,
+          "title": "环境状态",
+          "iconKey": "linux_status",
+          "activity": "com.abyss.plugin.linux.ui.MainActivity"
+        },
+        {
+          "id": "abyss-plugin-linux.terminal",
+          "type": "TERMINAL_BACKEND",
+          "provides": "pty",
+          "slot": "terminal",
+          "version": "1.0.0",
+          "requiresFeatures": [
+            "PTY"
+          ],
+          "requiresCapabilities": [
+            "linux-runtime-v1"
+          ],
+          "minHostApi": 3,
+          "rank": 10,
+          "title": "交互终端",
+          "iconKey": "linux_terminal",
+          "activity": "com.abyss.plugin.linux.ui.MainActivity"
+        },
+        {
+          "id": "abyss-plugin-linux.packages",
+          "type": "WORKSPACE_PANEL",
+          "provides": "apk",
+          "slot": "panel",
+          "version": "1.0.0",
+          "requiresFeatures": [
+            "PKG_INSTALL"
+          ],
+          "requiresCapabilities": [
+            "linux-runtime-v1"
+          ],
+          "minHostApi": 3,
+          "rank": 20,
+          "title": "软件包",
+          "iconKey": "linux_packages",
+          "activity": "com.abyss.plugin.linux.ui.MainActivity"
+        },
+        {
+          "id": "abyss-plugin-linux.files",
+          "type": "FILE_SYSTEM",
+          "provides": "workspace-files",
+          "slot": "panel",
+          "version": "1.0.0",
+          "requiresFeatures": [
+            "FILE_IO"
+          ],
+          "requiresCapabilities": [
+            "linux-runtime-v1"
+          ],
+          "minHostApi": 3,
+          "rank": 30,
+          "title": "文件",
+          "iconKey": "linux_files",
+          "activity": "com.abyss.plugin.linux.ui.MainActivity"
+        },
+        {
+          "id": "abyss-plugin-linux.about",
+          "type": "SETTINGS_SECTION",
+          "provides": "about",
+          "slot": "settings",
+          "version": "1.0.0",
+          "requiresFeatures": [],
+          "requiresCapabilities": [],
+          "minHostApi": 3,
+          "rank": 90,
+          "title": "关于与许可",
+          "iconKey": "linux_about",
+          "activity": "com.abyss.plugin.linux.ui.MainActivity"
+        }
+      ]
     }
   ]
 }

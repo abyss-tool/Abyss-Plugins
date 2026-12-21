@@ -8,7 +8,11 @@
                                 assetChannel）
   2. patches/index.json      —— 补丁通道（latest 版本，容忍缺失）
   3. GitHub Releases API     —— APK 资产（url / sizeBytes / digest 摘要）；
-                                无发布 → apk 保持 null（框架预览期常态）
+                                无发布 → apk 保持 null（框架预览期常态）；
+                                最新 Release 的 tag 与 manifest 版本不一致 →
+                                apk 同样为 null 并告警（hubVersion 0.6.0 起：
+                                不把旧二进制当新版本下发 —— 索引曾声称 0.4.0 而
+                                实际只有 v0.3.0 的骨架包）
 
 聚合纪律：
   - 成员仓库清单是插件中心仓的注册表（本文件 REPOS）—— 新插件仓库加入
@@ -19,6 +23,9 @@
   - 单个成员仓库拉取失败 → 保留旧索引条目并告警（不让一个坏仓库阻塞
     整个生态的索引滚动）；全部失败 → 非零退出；
   - 版本以插件仓库 plugin.json 为准（补丁通道 latest 仅用于交叉校验告警）；
+  - hubVersion 0.6.0 增量：透传 plugin.json v3 的 manifestVersion / negotiation /
+    extensions[]（abyss-extension-v1 扩展声明）。扩展元数据因此随索引一并经
+    minisign detached 签名下发（宿主只认签名索引里的声明，不采信 APK 自报）；
   - 输出排序 (category, id) 稳定，字段与 PluginIndexEntry 契约一一对应。
 
 凭据：GITHUB_TOKEN 环境变量（可选；API 读取公开仓库本可匿名，带上可避
@@ -52,7 +59,10 @@ REPOS = [
 INDEX_PATH = "plugins.json"
 # hubVersion 语义化滚动：0.3.0 → 0.4.0（索引字段增量：depends / provides /
 # capabilities / assetChannel / minHost 透传，DC-100 §4）。
-HUB_VERSION = "0.5.0"
+# hubVersion 0.6.0（Abyss Substratum M0 · DC-024）：extensions / negotiation /
+# manifestVersion 透传 + Release tag ↔ manifest 版本一致性门禁。
+HUB_VERSION = "0.6.0"
+# hubVersion 0.5.0：APK 类插件 packageName 透传（宿主动态登记消费方的依据）。
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 UA = "abyss-plugin-hub-sync/1.1"
 
@@ -87,12 +97,29 @@ def raw(repo: str, path: str) -> str:
     return f"https://raw.githubusercontent.com/{ORG}/{repo}/main/{path}"
 
 
-def latest_apk_asset(repo: str) -> dict | None:
-    """该插件仓库最新 Release 的 APK 资产（无则 null）。"""
+def release_tag_version(tag: str) -> str:
+    """Release tag → 版本号（容忍 v / V 前缀：v0.5.0 → 0.5.0）。"""
+    return tag[1:] if tag[:1] in ("v", "V") else tag
+
+
+def latest_apk_asset(repo: str, version: str) -> tuple[dict | None, str | None]:
+    """该插件仓库最新 Release 的 APK 资产（无则 null）。
+
+    返回 (apk, 告警)。最新 Release 的 tag 必须与 manifest 版本一致，否则 apk = null：
+    宿主按下发的 APK 装机、却按索引的 version 记账 —— tag 与 version 不一致时，
+    用户装到的是旧二进制、账本却写着新版本（曾出现索引 0.4.0 + 骨架包 v0.3.0）。
+    宁可暂时显示「暂无发布」，也不把旧包当新版本下发（fail-closed）。
+    """
     try:
         release = fetch_json(f"https://api.github.com/repos/{ORG}/{repo}/releases/latest")
     except Exception:
-        return None
+        return None, None
+    tag = str(release.get("tag_name") or "")
+    if release_tag_version(tag) != version:
+        return None, (
+            f"{repo}: 最新 Release（{tag or '无 tag'}）与 manifest 版本({version}) 不一致"
+            " → apk 置空（请触发该仓的 Plugin Release 发布对应版本后重新聚合）"
+        )
     for asset in release.get("assets", []):
         name = asset.get("name", "")
         if name.endswith(".apk"):
@@ -102,17 +129,80 @@ def latest_apk_asset(repo: str) -> dict | None:
                 "url": asset.get("browser_download_url"),
                 "sizeBytes": asset.get("size", 0),
                 "sha256": sha,
-            }
-    return None
+            }, None
+    return None, f"{repo}: Release {tag} 没有 .apk 资产"
+
+
+def build_entry(repo: str, manifest: dict, channel_latest: str | None, apk: dict | None) -> dict:
+    """单个成员仓库的 manifest → 索引条目（纯函数：单测与 --dry-run 共用）。"""
+    pid = manifest.get("id", repo)
+    entry = {
+        "id": pid,
+        "name": manifest.get("name", pid),
+        "repo": f"{ORG}/{repo}",
+        "category": manifest.get("category", "tools"),
+        "version": manifest.get("version", "0.0.0"),
+        "minHost": manifest.get("minHost", 1),
+        "minApp": manifest.get("minApp", "0.1.0"),
+        "summary": manifest.get("summary", ""),
+        "icon": manifest.get("icon"),
+        "permissions": manifest.get("permissions", []),
+        "apk": apk,
+        "patchChannel": raw(repo, "patches/index.json"),
+        "roadmap": manifest.get("roadmap", []),
+    }
+    # Shizuku 独立授权声明透传（独立 APK 插件按 per-app 授权，宿主
+    # 授权不继承 —— 客户端详情页据此展示单独授权引导）
+    shizuku = manifest.get("shizuku")
+    if isinstance(shizuku, dict):
+        entry["shizuku"] = shizuku
+    # ── hubVersion 0.5.0 增量：APK 类插件的 Android 包名透传（宿主
+    #    据此把「包名 → 插件 id」登记进 Linux 消费方信任源，替代静态名单；
+    #    manifest 缺该字段的旧插件不透传，宿主回退静态登记）──────────
+    package_name = manifest.get("packageName")
+    if isinstance(package_name, str) and package_name.strip():
+        entry["packageName"] = package_name.strip()
+
+    # ── hubVersion 0.4.0 增量：v2 manifest 字段透传（DC-100 §4，
+    #    不手工维护 —— 宿主 PluginBroker 依赖解析的事实源）──────────
+    for field in ("provides", "depends", "assetChannel"):
+        value = manifest.get(field)
+        if value:
+            entry[field] = value
+    # ── T6(N-EXP-001)透明度可选字段:manifest 有则透传,无则省略 ──
+    # antiFeatures 对标 F-Droid 枚举(Root/Accessibility/Network/Experimental),
+    # signatureSha256 为插件 APK 签名证书指纹(由各仓 CI 回填),changelogUrl
+    # 指向插件仓 CHANGELOG.md raw(缺省按约定推导)。
+    for field in ("antiFeatures", "signatureSha256"):
+        value = manifest.get(field)
+        if value:
+            entry[field] = value
+    entry["changelogUrl"] = manifest.get(
+        "changelogUrl", raw(repo, "CHANGELOG.md"))
+    if isinstance(manifest.get("capabilities"), dict) and manifest["capabilities"]:
+        entry["capabilities"] = manifest["capabilities"]
+    # ── hubVersion 0.6.0 增量：plugin.json v3 的扩展声明透传（DC-024）。
+    #    原样透传、不在此校验形态 —— 形态门禁在 validate_hub.py（聚合与门禁
+    #    分离：一条坏声明由门禁点名，而不是让聚合静默吞掉）──────────────
+    for field in ("manifestVersion", "negotiation"):
+        value = manifest.get(field)
+        if value is not None:
+            entry[field] = value
+    if isinstance(manifest.get("extensions"), list) and manifest["extensions"]:
+        entry["extensions"] = manifest["extensions"]
+    return entry
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="插件中心索引聚合（hubVersion 0.4.0 · N-SEC-001 签名）")
+    parser = argparse.ArgumentParser(description="插件中心索引聚合（hubVersion 0.6.0 · N-SEC-001 签名）")
     parser.add_argument("--seed-file", type=Path, default=None,
                         help="清单签名私钥（raw seed base64 单行；CI secret 原文）。"
                         "索引有变化时必填，缺失即 fail-closed 拒绝滚动")
     parser.add_argument("--pubkey-file", type=Path, default=None,
                         help="清单签名公钥文本（与客户端 TRUSTED_KEYS 一致）")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="只把聚合结果打印到 stdout（不写文件、不签名）：本地预览用，"
+                             "不构成任何验证依据")
     args = parser.parse_args()
 
     old: dict = {}
@@ -140,52 +230,11 @@ def main() -> None:
             channel_latest = channel.get("latest")
         except Exception:
             channel_latest = None
+        apk, apk_warning = latest_apk_asset(repo, str(manifest.get("version", "0.0.0")))
+        if apk_warning:
+            warnings.append(apk_warning)
+        entry = build_entry(repo, manifest, channel_latest, apk)
 
-        entry = {
-            "id": pid,
-            "name": manifest.get("name", pid),
-            "repo": f"{ORG}/{repo}",
-            "category": manifest.get("category", "tools"),
-            "version": manifest.get("version", "0.0.0"),
-            "minHost": manifest.get("minHost", 1),
-            "minApp": manifest.get("minApp", "0.1.0"),
-            "summary": manifest.get("summary", ""),
-            "icon": manifest.get("icon"),
-            "permissions": manifest.get("permissions", []),
-            "apk": latest_apk_asset(repo),
-            "patchChannel": raw(repo, "patches/index.json"),
-            "roadmap": manifest.get("roadmap", []),
-        }
-        # Shizuku 独立授权声明透传（独立 APK 插件按 per-app 授权，宿主
-        # 授权不继承 —— 客户端详情页据此展示单独授权引导）
-        shizuku = manifest.get("shizuku")
-        if isinstance(shizuku, dict):
-            entry["shizuku"] = shizuku
-        # ── hubVersion 0.5.0 增量：APK 类插件的 Android 包名透传（宿主
-        #    据此把「包名 → 插件 id」登记进 Linux 消费方信任源，替代静态名单；
-        #    manifest 缺该字段的旧插件不透传，宿主回退静态登记）──────────
-        package_name = manifest.get("packageName")
-        if isinstance(package_name, str) and package_name.strip():
-            entry["packageName"] = package_name.strip()
-
-        # ── hubVersion 0.4.0 增量：v2 manifest 字段透传（DC-100 §4，
-        #    不手工维护 —— 宿主 PluginBroker 依赖解析的事实源）──────────
-        for field in ("provides", "depends", "assetChannel"):
-            value = manifest.get(field)
-            if value:
-                entry[field] = value
-        # ── T6(N-EXP-001)透明度可选字段:manifest 有则透传,无则省略 ──
-        # antiFeatures 对标 F-Droid 枚举(Root/Accessibility/Network/Experimental),
-        # signatureSha256 为插件 APK 签名证书指纹(由各仓 CI 回填),changelogUrl
-        # 指向插件仓 CHANGELOG.md raw(缺省按约定推导)。
-        for field in ("antiFeatures", "signatureSha256"):
-            value = manifest.get(field)
-            if value:
-                entry[field] = value
-        entry["changelogUrl"] = manifest.get(
-            "changelogUrl", raw(repo, "CHANGELOG.md"))
-        if isinstance(manifest.get("capabilities"), dict) and manifest["capabilities"]:
-            entry["capabilities"] = manifest["capabilities"]
         if channel_latest is not None and channel_latest != entry["version"]:
             warnings.append(
                 f"{repo}: 补丁通道 latest({channel_latest}) 与 manifest 版本({entry['version']}) 不一致"
@@ -195,6 +244,14 @@ def main() -> None:
     if not entries:
         print("[sync] ✗ 全部成员仓库拉取失败，保留现有索引", file=sys.stderr)
         sys.exit(1)
+
+    if args.dry_run:
+        print(json.dumps({
+            "hubVersion": HUB_VERSION,
+            "plugins": sorted(entries, key=lambda p: (p["category"], p["id"])),
+            "warnings": warnings,
+        }, ensure_ascii=False, indent=2))
+        return
 
     entries.sort(key=lambda p: (p["category"], p["id"]))
     index = {
