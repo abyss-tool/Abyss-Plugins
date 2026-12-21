@@ -46,12 +46,26 @@ App 拉取该索引渲染插件列表；每个插件是独立仓库（独立 CI 
 permissions / shizuku（可选，独立授权声明）/ apk / patchChannel / roadmap`。完整契约见开发仓
 [docs/PLUGIN_SDK.md](https://github.com/abyss-tool/Abyss-Tools/blob/main/docs/PLUGIN_SDK.md)。
 
+**hubVersion 0.6.0（Abyss Substratum M0）**在条目上新增三个可选透传字段，来自插件仓
+`plugin.json` v3（契约 `abyss-extension-v1`，规格见主仓 `DC-024` / `N-SUB-001`）：
+
+| 字段 | 说明 |
+| --- | --- |
+| `extensions[]` | 插件贡献的扩展点声明（`id / type / provides / slot / version / requiresFeatures / requiresCapabilities / minHostApi / rank / title …`）。类型白名单 10 种、槽位 6 个（`nav / workspace / panel / terminal / settings / service`） |
+| `negotiation` | 宿主 API 不足时的协商策略：`STRICT`（缺省，硬拒）/ `DEGRADE`（降级放行）/ `PROVISIONAL`（仅注册描述符） |
+| `manifestVersion` | `3` = 带 `extensions` / `negotiation` 的清单 |
+
+宿主只认本索引里**经 minisign 签名**的扩展声明并按槽位仲裁（不采信 APK 自报），所以扩展
+元数据随索引一并签名下发；`apk` 只在插件仓最新 Release 的 tag 与 `version` 一致时才填入
+（如 `v0.5.0` ↔ `0.5.0`），否则置空并告警 —— 不把旧二进制当新版本下发。
+
 ## 纪律
 
 - 插件仓库先改先验（各自 CI），再同步本索引 —— 索引与仓库零漂移；
 - `tools/validate_hub.py` 在 CI 中校验：至少 3 个引擎级插件 / id 唯一 / repo 形态 /
   SemVer / 补丁通道 URL 约定 / shizuku 声明形状（声明即 ownAuth=true +
-  reason 必填）；
+  reason 必填）/ 扩展声明（类型与槽位白名单、id 全局唯一、所需能力必须命中
+  索引内某个插件的 `provides`）；
 - 新插件接入流程见 [docs/ADDING_PLUGINS.md](docs/ADDING_PLUGINS.md)。
 
 ## 许可

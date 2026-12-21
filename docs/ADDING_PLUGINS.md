@@ -18,7 +18,11 @@
 6. **客户端**：App 插件中心即自动可见（无需发版 —— 索引是运行时拉取的）；
 7. **后续发布**：插件仓 Actions → Patch Release 发布数据补丁，本仓
    Sync Index（每日 12:00 UTC / 手动）自动把新版本汇入索引；APK 资产
-   上架 GitHub Release 后亦会被聚合器自动探测并填入 `apk` 字段。
+   上架 GitHub Release 后亦会被聚合器自动探测并填入 `apk` 字段 ——
+   **前提是该仓最新 Release 的 tag 与 `plugin.json` 的 `version` 一致**
+   （`v0.5.0` ↔ `0.5.0`）；不一致时 `apk` 置空并在聚合日志里告警（宿主按
+   索引版本记账，不能让用户装到旧包）。`workflow_dispatch` 触发插件仓的
+   **Plugin Release** 发布对应版本后，重新聚合即可恢复。
 
 > 索引聚合器（`sync-index.yml`）同时拉取各仓 plugin.json、补丁通道与
 > Releases APK 资产 —— 单仓故障保留旧条目并告警，不阻塞生态滚动。
@@ -45,6 +49,41 @@
 Hub CI 会对以上 3 条逐项校验：depends 指向存在且未归档的 id、
 capability 命中被依赖方 `provides[]`、声明 depends 的瘦客户端无
 shizuku 声明（`validate_hub.py`）。
+
+## 声明扩展点（plugin.json v3 · hubVersion 0.6.0 起）
+
+想让宿主以「槽位」渲染本插件的能力入口（终端、文件、包管理、图形桥接、主题……），
+在 `plugin.json` 顶部追加三个键（**只增不减**，旧宿主忽略未知键；`minHost` 不必升到 3）：
+
+```json
+{
+  "manifestVersion": 3,
+  "negotiation": "DEGRADE",
+  "extensions": [
+    {"id": "abyss-plugin-linux.terminal", "type": "TERMINAL_BACKEND", "provides": "pty",
+     "slot": "terminal", "version": "1.0.0", "requiresFeatures": ["PTY"],
+     "requiresCapabilities": ["linux-runtime-v1"], "minHostApi": 3, "rank": 10,
+     "title": "交互终端", "activity": "com.abyss.plugin.linux.ui.MainActivity"}
+  ]
+}
+```
+
+- `type` 只能是 10 种之一：`NAV_ENTRY / WORKSPACE_PANEL / TERMINAL_BACKEND / FILE_SYSTEM /
+  DISPLAY_BRIDGE / PORT_FORWARDER / SNAPSHOT_STORE / TASK_STEP / SETTINGS_SECTION /
+  THEME_CONTRIB`；新增类型须走主仓 ADR；
+- `slot` 只能是 6 个之一且必须接受该类型：`nav`（NAV_ENTRY）/ `workspace`
+  （WORKSPACE_PANEL、DISPLAY_BRIDGE）/ `panel`（WORKSPACE_PANEL、FILE_SYSTEM、
+  SNAPSHOT_STORE）/ `terminal`（TERMINAL_BACKEND）/ `settings`（SETTINGS_SECTION、
+  THEME_CONTRIB）/ `service`（PORT_FORWARDER、TASK_STEP —— 无界面扩展点专用）；
+- `id` 全局唯一，推荐以插件 id 为前缀；`requiresFeatures` 取已登记特性名，
+  `requiresCapabilities` 必须命中索引内某个插件的 `provides[]`；
+- `negotiation`：`STRICT`（缺省）/ `DEGRADE` / `PROVISIONAL`，大小写敏感，非法值按 `STRICT`；
+- 宿主经 `com.abyss.tools.plugin.action.EXTENSION_OPEN` + 扩展点 id 拉起插件声明的
+  Activity；插件未声明该动作串时回退到启动入口。
+
+插件仓自身的 CI 应先校验声明形态（参考 `abyss-plugin-linux` 的
+`tools/extension_point_lint.py`）；本仓 Hub CI 在聚合后再校验一遍，并要求
+`tests/fixtures/abyss-extension-v1.json` 与插件仓、主仓的同一夹具逐字节一致。
 
 ## 归档与承接（HUB-014 / ADR-100 D-4）
 
