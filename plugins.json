@@ -1,6 +1,6 @@
 {
   "schema": "abyss-plugin-index-v1",
-  "generatedAt": "2026-12-21T13:37:47Z",
+  "generatedAt": "2026-12-21T13:42:29Z",
   "hubVersion": "0.6.0",
   "plugins": [
     {
@@ -19,7 +19,12 @@
         "REQUEST_INSTALL_PACKAGES",
         "INTERNET"
       ],
-      "apk": null,
+      "apk": {
+        "url": "https://github.com/abyss-tool/abyss-plugin-app-builder/releases/download/v0.4.1/app-release.apk",
+        "sizeBytes": 8273991,
+        "sha256": "08a00195bcb89529fe487eaebf614e4364a7f6d0dee2c5fdb7a3ad6eec33a91b",
+        "releaseTag": "v0.4.1"
+      },
       "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-app-builder/main/patches/index.json",
       "roadmap": [
         "v0.2 依赖握手与会话编排（APP-100：四类失败引导 + SessionGrant 消费）",
@@ -38,7 +43,78 @@
           "reason": "构建需要 Linux 运行环境（PRoot 用户态 / QEMU 完整系统），由 Linux 插件统一提供并持有 Shizuku 授权。"
         }
       ],
-      "changelogUrl": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-app-builder/main/CHANGELOG.md"
+      "changelogUrl": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-app-builder/main/CHANGELOG.md",
+      "manifestVersion": 3,
+      "extensions": [
+        {
+          "id": "abyss-plugin-app-builder.step.anpyra",
+          "type": "TASK_STEP",
+          "provides": "anpyra-build",
+          "slot": "service",
+          "version": "1.0.0",
+          "requiresFeatures": [
+            "EXEC",
+            "FILE_IO"
+          ],
+          "requiresCapabilities": [
+            "linux-runtime-v1"
+          ],
+          "minHostApi": 3,
+          "rank": 10,
+          "title": "路径一 · Anpyra 纯 Python 构建"
+        },
+        {
+          "id": "abyss-plugin-app-builder.step.aapt2-shell",
+          "type": "TASK_STEP",
+          "provides": "aapt2-shell-build",
+          "slot": "service",
+          "version": "1.0.0",
+          "requiresFeatures": [
+            "EXEC",
+            "FILE_IO"
+          ],
+          "requiresCapabilities": [
+            "linux-runtime-v1"
+          ],
+          "minHostApi": 3,
+          "rank": 20,
+          "title": "路径二 · aapt2 + 固定壳 DEX"
+        },
+        {
+          "id": "abyss-plugin-app-builder.step.gradle",
+          "type": "TASK_STEP",
+          "provides": "gradle-build",
+          "slot": "service",
+          "version": "1.0.0",
+          "requiresFeatures": [
+            "EXEC",
+            "FILE_IO"
+          ],
+          "requiresCapabilities": [
+            "linux-runtime-v1"
+          ],
+          "minHostApi": 3,
+          "rank": 30,
+          "title": "路径三 · 标准 Gradle 构建"
+        },
+        {
+          "id": "abyss-plugin-app-builder.step.verify",
+          "type": "TASK_STEP",
+          "provides": "artifact-verify",
+          "slot": "service",
+          "version": "1.0.0",
+          "requiresFeatures": [
+            "EXEC",
+            "FILE_IO"
+          ],
+          "requiresCapabilities": [
+            "linux-runtime-v1"
+          ],
+          "minHostApi": 3,
+          "rank": 40,
+          "title": "产物校验"
+        }
+      ]
     },
     {
       "id": "abyss-plugin-virus-guard",
