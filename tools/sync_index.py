@@ -50,11 +50,14 @@ ORG = "abyss-tool"
 # hubVersion 0.4.0 承载形态（SRS-102 / ADR-100 D-4）：
 #   - abyss-plugin-linux 新引擎级插件入位（linux-runtime-v1 唯一提供方）；
 #   - abyss-plugin-virtual-machine 归档（QEMU 能力收编为 QEMU_VM 执行域）；
-#   - 活跃引擎级插件维持 3 个：应用构建器（瘦客户端）/ 病毒拦截 / Linux。
+#   - 活跃引擎级插件 4 个：应用构建器（瘦客户端）/ 病毒拦截 / Linux /
+#     手机变服务器（瘦客户端，2026-12-26 入位）；与 validate_hub.py 的
+#     ACTIVE_ENGINE_IDS 白名单必须同步（test_hub_gate 断言两处同源）。
 REPOS = [
     "abyss-plugin-app-builder",
     "abyss-plugin-virus-guard",
     "abyss-plugin-linux",
+    "abyss-plugin-phone-server",
 ]
 INDEX_PATH = "plugins.json"
 # hubVersion 语义化滚动：0.3.0 → 0.4.0（索引字段增量：depends / provides /

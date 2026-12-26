@@ -8,7 +8,8 @@ TRUSTED_KEYS（此处常量与其同步；轮换走双公钥：新增不替换�
 签名存在但验不过 → fail-closed（索引被改/公钥不匹配）。
 
 hubVersion 0.4.0 增量（DC-100 §5 / SRS-102 FR-004 / ADR-100 D-4）：
-  - 恰好 3 个活跃引擎级插件（虚拟机已收编归档，Linux 插件入位）；
+  - 恰好 4 个活跃引擎级插件（虚拟机已收编归档，Linux 插件入位；
+    2026-12-26 手机变服务器 —— 依赖 Linux 运行环境的瘦客户端 —— 入位）；
   - depends 逐条校验：指向存在且未归档的 id、capability 必须命中被依赖
     方 provides[]、versionRange 合法区间形态、optional=false 时 reason 非空；
   - 瘦客户端（声明 depends 而无 provides）不得出现 shizuku 声明
@@ -85,6 +86,7 @@ ACTIVE_ENGINE_IDS = {
     "abyss-plugin-app-builder",   # 瘦客户端（构建编排）
     "abyss-plugin-virus-guard",   # 病毒特征引擎
     "abyss-plugin-linux",         # Linux 底座引擎（linux-runtime-v1 唯一提供方）
+    "abyss-plugin-phone-server",  # 瘦客户端（手机变服务器 · 依赖 linux-runtime-v1 常驻进程）
 }
 
 errors = []
@@ -135,8 +137,8 @@ if data.get("schema") != "abyss-plugin-index-v1":
 if data.get("hubVersion") not in HUB_VERSIONS:
     fail(f"plugins.json.hubVersion 应为 {' / '.join(HUB_VERSIONS)}（0.6.0 起透传扩展声明）→ {data.get('hubVersion')!r}")
 plugins = data.get("plugins", [])
-if len(plugins) != 3:
-    fail(f"插件中心应恰好登记 3 个活跃引擎级插件（当前 {len(plugins)}）—— Linux 插件入位 / 虚拟机收编归档后的位次红线（SRS-102 FR-004）")
+if len(plugins) != len(ACTIVE_ENGINE_IDS):
+    fail(f"插件中心应恰好登记 {len(ACTIVE_ENGINE_IDS)} 个活跃引擎级插件（当前 {len(plugins)}）—— 位次与 ACTIVE_ENGINE_IDS 白名单一一对应（SRS-102 FR-004；2026-12-26 起含手机变服务器）")
 
 ids = set()
 provides_map: dict[str, set[str]] = {}

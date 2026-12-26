@@ -12,9 +12,11 @@
    `"shizuku": {"ownAuth": true, "reason": "…"}`（Shizuku 授权 per-app，
    不继承宿主 —— 客户端详情页会展示单独授权引导）；
 4. **过 CI**：插件仓 Plugin CI 全绿（清单 / 补丁通道 / changelog 三处一致）；
-5. **入索引**：在本仓库 `tools/sync_index.py` 的 `REPOS` 注册表登记新仓库名，
-   运行 `python3 tools/sync_index.py`（或触发 Sync Index 工作流）——
-   plugins.json 自动聚合生成，Hub CI 校验通过后合并；
+5. **入索引**：在本仓库 `tools/sync_index.py` 的 `REPOS` 注册表**与**
+   `tools/validate_hub.py` 的 `ACTIVE_ENGINE_IDS` 白名单同时登记新仓库名（两处
+   必须同源，`tests/test_hub_gate.py` 有断言；位次红线随白名单数量走），同步更新
+   README 插件矩阵；开 PR 后 Sync Index 工作流会在 PR 分支上聚合并签名 plugins.json，
+   Hub CI 校验通过后合并；
 6. **客户端**：App 插件中心即自动可见（无需发版 —— 索引是运行时拉取的）；
 7. **后续发布**：插件仓 Actions → Patch Release 发布数据补丁，本仓
    Sync Index（每日 12:00 UTC / 手动）自动把新版本汇入索引；APK 资产
