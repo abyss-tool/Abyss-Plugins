@@ -24,7 +24,7 @@ sys.path.insert(0, str(TOOLS))
 import sync_index as si  # noqa: E402  (模块导入无副作用：main 有 __main__ 守卫)
 
 
-# ── 合法夹具构造（hubVersion 0.4.0 承载形态：3 引擎级插件）───────────────
+# ── 合法夹具构造（hubVersion 0.4.0 承载形态：4 引擎级插件）───────────────
 def make_good_index() -> dict:
     """最小合法索引：恰好覆盖门禁全部分支的正例字段形态。
 
@@ -75,11 +75,29 @@ def make_good_index() -> dict:
             "reason": "构建编排需经宿主中介获取 Linux 执行域会话句柄",
         }],
     }
+    phone_server = {
+        "id": "abyss-plugin-phone-server",
+        "name": "手机变服务器",
+        "repo": "abyss-tool/abyss-plugin-phone-server",
+        "category": "network",
+        "version": "0.1.0",
+        "minHost": 2,
+        "minApp": "0.10.0",
+        "summary": "瘦客户端：局域网服务器以常驻进程运行在 Linux 执行域",
+        "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-phone-server/main/patches/index.json",
+        "depends": [{
+            "pluginId": "abyss-plugin-linux",
+            "capability": "linux-runtime-v1",
+            "versionRange": ">=0.6.0 <2.0.0",
+            "optional": False,
+            "reason": "服务器进程以常驻进程方式运行在 Linux 运行环境里",
+        }],
+    }
     return {
         "schema": "abyss-plugin-index-v1",
         "generatedAt": "2026-01-01T00:00:00Z",
         "hubVersion": si.HUB_VERSION,
-        "plugins": [app_builder, virus_guard, linux],
+        "plugins": [app_builder, virus_guard, linux, phone_server],
     }
 
 
@@ -101,7 +119,7 @@ def test_good_index_passes(tmp_path):
     r = run_gate(tmp_path)
     assert r.returncode == 0, f"stderr:\n{r.stderr}"
     assert "插件索引校验通过" in r.stdout
-    assert "3 个活跃引擎级插件" in r.stdout
+    assert "4 个活跃引擎级插件" in r.stdout
 
 
 def test_missing_signature_warns_but_does_not_block(tmp_path):
@@ -130,7 +148,7 @@ def test_wrong_hub_version_rejected(tmp_path):
 
 
 def test_plugin_count_redline_rejected(tmp_path):
-    _bad(tmp_path, lambda i: i["plugins"].pop(), "应恰好登记 3 个活跃引擎级插件")
+    _bad(tmp_path, lambda i: i["plugins"].pop(), "应恰好登记 4 个活跃引擎级插件")
 
 
 def test_archived_id_rejected(tmp_path):
@@ -235,19 +253,20 @@ def test_sync_repos_track_active_engine_ids(tmp_path):
     data = json.loads(line[2:])
     # 聚合器只允许聚合门禁白名单内的仓库（HUB-014：归档仓永不回归）
     assert set(data["repos"]) == set(data["active"])
-    assert len(data["repos"]) == 3
+    assert len(data["repos"]) == 4
 
 
 # ── C-04：README 插件矩阵 ↔ plugins.json 零漂移 ──────────────────────
 GOOD_README = """# Hub
 
-## 插件矩阵（三个引擎级插件）
+## 插件矩阵（四个引擎级插件）
 
 | | 插件 | ID | 分类 | 说明 |
 | --- | --- | --- | --- | --- |
 | 🏗 | 应用构建器 | `abyss-plugin-app-builder` | 开发与构建 | 旗舰 |
 | 🦠 | 病毒拦截 | `abyss-plugin-virus-guard` | 系统 | 特征引擎 |
 | 🐧 | Linux 运行环境 | `abyss-plugin-linux` | 工具 | PRoot + QEMU 双执行域 |
+| 📡 | 手机变服务器 | `abyss-plugin-phone-server` | 网络 | 局域网服务器托管 |
 
 > **已内置化（归档）**：`abyss-plugin-terminal` 等 14 仓。
 """
