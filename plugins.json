@@ -1,6 +1,6 @@
 {
   "schema": "abyss-plugin-index-v1",
-  "generatedAt": "2026-12-26T13:22:06Z",
+  "generatedAt": "2026-12-26T13:47:47Z",
   "hubVersion": "0.6.0",
   "plugins": [
     {
@@ -8,10 +8,10 @@
       "name": "应用构建器",
       "repo": "abyss-tool/abyss-plugin-app-builder",
       "category": "dev",
-      "version": "0.4.1",
+      "version": "0.5.0",
       "minHost": 2,
       "minApp": "0.10.0",
-      "summary": "手机端 APK 构建：静态预检 + Anpyra / aapt2 固定壳 / 标准 Gradle 三路径，依赖 Linux 插件提供的运行环境。",
+      "summary": "手机端 APK 构建：项目自动识别 + 构建环境自动安装 + Anpyra / aapt2 固定壳 / 标准 Gradle 三路径；内置 Material 3 工程模板（输出即 M3 应用），依赖 Linux 插件提供的运行环境。",
       "icon": "🏗",
       "permissions": [
         "FOREGROUND_SERVICE",
@@ -20,10 +20,10 @@
         "INTERNET"
       ],
       "apk": {
-        "url": "https://github.com/abyss-tool/abyss-plugin-app-builder/releases/download/v0.4.1/app-release.apk",
-        "sizeBytes": 8273991,
-        "sha256": "08a00195bcb89529fe487eaebf614e4364a7f6d0dee2c5fdb7a3ad6eec33a91b",
-        "releaseTag": "v0.4.1"
+        "url": "https://github.com/abyss-tool/abyss-plugin-app-builder/releases/download/v0.5.0/app-release.apk",
+        "sizeBytes": 8323143,
+        "sha256": "cdef2d174fc7c75f909159c6a96eac41714b2ded4772462ad8abdd713b5ded05",
+        "releaseTag": "v0.5.0"
       },
       "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-app-builder/main/patches/index.json",
       "roadmap": [
@@ -135,7 +135,12 @@
         "POST_NOTIFICATIONS",
         "RECEIVE_BOOT_COMPLETED"
       ],
-      "apk": null,
+      "apk": {
+        "url": "https://github.com/abyss-tool/abyss-plugin-phone-server/releases/download/v0.1.0/abyss-plugin-phone-server-v0.1.0.apk",
+        "sizeBytes": 8405219,
+        "sha256": "46f132f79ab6945422879ab3d48428c64464a03ca7560dc261346e01076457da",
+        "releaseTag": "v0.1.0"
+      },
       "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-phone-server/main/patches/index.json",
       "roadmap": [
         "v0.1 首版：六类内置服务器 + 自定义命令、常驻进程托管、状态监控与端口监听检查、局域网地址 / 二维码、站点文件导入、前台服务与开机自启",
@@ -263,7 +268,12 @@
         "FOREGROUND_SERVICE",
         "WAKE_LOCK"
       ],
-      "apk": null,
+      "apk": {
+        "url": "https://github.com/abyss-tool/abyss-plugin-linux/releases/download/v0.6.0/app-release.apk",
+        "sizeBytes": 13616667,
+        "sha256": "debce06a792e76919730c5779d7080fafb32930c51e1a51eddd456beb5c86725",
+        "releaseTag": "v0.6.0"
+      },
       "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-linux/main/patches/index.json",
       "roadmap": [
         "v0.6 面板完善：终端模拟器（VT/ANSI）、软件包与文件管理增强、常驻服务进程原语（startProcess / stopProcess，SERVICE_LIFECYCLE 落地）",
