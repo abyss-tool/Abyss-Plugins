@@ -1,6 +1,6 @@
 {
   "schema": "abyss-plugin-index-v1",
-  "generatedAt": "2026-12-21T13:43:23Z",
+  "generatedAt": "2026-12-26T13:22:06Z",
   "hubVersion": "0.6.0",
   "plugins": [
     {
@@ -117,6 +117,96 @@
       ]
     },
     {
+      "id": "abyss-plugin-phone-server",
+      "name": "手机变服务器",
+      "repo": "abyss-tool/abyss-plugin-phone-server",
+      "category": "network",
+      "version": "0.1.0",
+      "minHost": 2,
+      "minApp": "0.10.0",
+      "summary": "把手机变成局域网服务器：Nginx / Python / Node.js / PHP / Busybox httpd / SSH 一键托管或自定义常驻命令，状态监控、端口监听检查、局域网地址与二维码、站点文件导入；依赖 Linux 插件提供的运行环境。",
+      "icon": "📡",
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE",
+        "ACCESS_WIFI_STATE",
+        "FOREGROUND_SERVICE",
+        "WAKE_LOCK",
+        "POST_NOTIFICATIONS",
+        "RECEIVE_BOOT_COMPLETED"
+      ],
+      "apk": null,
+      "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-phone-server/main/patches/index.json",
+      "roadmap": [
+        "v0.1 首版：六类内置服务器 + 自定义命令、常驻进程托管、状态监控与端口监听检查、局域网地址 / 二维码、站点文件导入、前台服务与开机自启",
+        "v0.2 HTTPS 反向代理（自签证书）、访问日志与简单统计、服务模板市场",
+        "v0.3 与应用构建器联动：构建产物一键上线"
+      ],
+      "packageName": "com.abyss.plugin.phoneserver",
+      "depends": [
+        {
+          "pluginId": "abyss-plugin-linux",
+          "capability": "linux-runtime-v1",
+          "versionRange": ">=0.6.0 <2.0.0",
+          "optional": false,
+          "reason": "服务器进程以常驻进程方式运行在 Linux 运行环境里（需 0.6.0 起的常驻进程原语），由 Linux 插件统一提供运行环境并持有 Shizuku 授权。"
+        }
+      ],
+      "changelogUrl": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-phone-server/main/CHANGELOG.md",
+      "manifestVersion": 3,
+      "negotiation": "DEGRADE",
+      "extensions": [
+        {
+          "id": "abyss-plugin-phone-server.servers",
+          "type": "WORKSPACE_PANEL",
+          "provides": "servers",
+          "slot": "panel",
+          "version": "1.0.0",
+          "requiresFeatures": [
+            "EXEC"
+          ],
+          "requiresCapabilities": [
+            "linux-runtime-v1"
+          ],
+          "minHostApi": 3,
+          "rank": 40,
+          "title": "手机变服务器",
+          "iconKey": "phone_server",
+          "activity": "com.abyss.plugin.phoneserver.ui.MainActivity"
+        },
+        {
+          "id": "abyss-plugin-phone-server.ports",
+          "type": "PORT_FORWARDER",
+          "provides": "lan-ports",
+          "slot": "service",
+          "version": "1.0.0",
+          "requiresFeatures": [
+            "EXEC"
+          ],
+          "requiresCapabilities": [
+            "linux-runtime-v1"
+          ],
+          "minHostApi": 3,
+          "rank": 40,
+          "title": "局域网服务端口",
+          "activity": "com.abyss.plugin.phoneserver.ui.MainActivity"
+        },
+        {
+          "id": "abyss-plugin-phone-server.about",
+          "type": "SETTINGS_SECTION",
+          "provides": "about",
+          "slot": "settings",
+          "version": "1.0.0",
+          "requiresFeatures": [],
+          "requiresCapabilities": [],
+          "minHostApi": 3,
+          "rank": 90,
+          "title": "关于手机变服务器",
+          "activity": "com.abyss.plugin.phoneserver.ui.MainActivity"
+        }
+      ]
+    },
+    {
       "id": "abyss-plugin-virus-guard",
       "name": "病毒拦截",
       "repo": "abyss-tool/abyss-plugin-virus-guard",
@@ -163,24 +253,20 @@
       "name": "Linux 运行环境",
       "repo": "abyss-tool/abyss-plugin-linux",
       "category": "tools",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "minHost": 2,
       "minApp": "0.10.0",
-      "summary": "自包含 Linux 运行环境：PRoot 用户态（已落地）+ QEMU 完整系统 / UML 真内核（规划中）执行域，统一 RuntimeSession 会话与 Shizuku 统一授权；提供 linux-runtime-v1（稳定）与 linux-runtime-v2（协商 + 扩展点）能力，并以扩展点形式向宿主贡献状态 / 终端 / 软件包 / 文件面板。",
+      "summary": "自包含 Linux 运行环境：PRoot 用户态（已落地）+ QEMU 完整系统 / UML 真内核（规划中）执行域，统一 RuntimeSession 会话与 Shizuku 统一授权；提供 linux-runtime-v1（稳定）与 linux-runtime-v2（协商 + 扩展点）能力，内置真·终端模拟器与软件包 / 文件管理，并以常驻服务进程原语（SERVICE_LIFECYCLE）支撑手机变服务器等消费方。",
       "icon": "🐧",
       "permissions": [
         "INTERNET",
         "FOREGROUND_SERVICE",
         "WAKE_LOCK"
       ],
-      "apk": {
-        "url": "https://github.com/abyss-tool/abyss-plugin-linux/releases/download/v0.5.0/app-release.apk",
-        "sizeBytes": 13567519,
-        "sha256": "d77ffa2235b6fa4613f4907734d877891c95bf25ce81ac0b322e9773f4d7a480",
-        "releaseTag": "v0.5.0"
-      },
+      "apk": null,
       "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-linux/main/patches/index.json",
       "roadmap": [
+        "v0.6 面板完善：终端模拟器（VT/ANSI）、软件包与文件管理增强、常驻服务进程原语（startProcess / stopProcess，SERVICE_LIFECYCLE 落地）",
         "v0.5 Abyss Substratum M0：v3 契约族（linux-runtime-v2 能力描述符 / 协商 / 扩展声明）、常驻子态、错误码分级、软件包与文件面板扩展点",
         "v0.6 M1：QEMU 完整系统域引擎接入（TCG + 镜像 + VNC 回环）与 UML 真内核域",
         "v0.7 M2/M3：常驻会话与端口转发落地、宿主工作台槽位化、消费方改走扩展点",
@@ -273,12 +359,12 @@
                 "EXEC",
                 "PTY",
                 "FILE_IO",
-                "PKG_INSTALL"
+                "PKG_INSTALL",
+                "SERVICE_LIFECYCLE"
               ],
               "plannedFeatures": [
                 "PORT_FORWARD",
-                "RESIDENT_SESSION",
-                "SERVICE_LIFECYCLE"
+                "RESIDENT_SESSION"
               ],
               "assets": [
                 "rootfs",
