@@ -1,6 +1,6 @@
 {
   "schema": "abyss-plugin-index-v1",
-  "generatedAt": "2026-12-26T13:47:47Z",
+  "generatedAt": "2026-12-27T17:55:11Z",
   "hubVersion": "0.6.0",
   "plugins": [
     {
@@ -8,10 +8,10 @@
       "name": "应用构建器",
       "repo": "abyss-tool/abyss-plugin-app-builder",
       "category": "dev",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "minHost": 2,
       "minApp": "0.10.0",
-      "summary": "手机端 APK 构建：项目自动识别 + 构建环境自动安装 + Anpyra / aapt2 固定壳 / 标准 Gradle 三路径；内置 Material 3 工程模板（输出即 M3 应用），依赖 Linux 插件提供的运行环境。",
+      "summary": "手机端 APK 构建：项目自动识别 + 构建环境自动安装 + Anpyra / aapt2 固定壳 / 标准 Gradle 三路径；本地流水线（纯本地 CI：DAG 步骤 + 按内容缓存 + 内置模板 + 项目内 builder.pipeline.json）；内置 Material 3 工程模板，依赖 Linux 插件提供的运行环境。",
       "icon": "🏗",
       "permissions": [
         "FOREGROUND_SERVICE",
@@ -19,19 +19,15 @@
         "REQUEST_INSTALL_PACKAGES",
         "INTERNET"
       ],
-      "apk": {
-        "url": "https://github.com/abyss-tool/abyss-plugin-app-builder/releases/download/v0.5.0/app-release.apk",
-        "sizeBytes": 8323143,
-        "sha256": "cdef2d174fc7c75f909159c6a96eac41714b2ded4772462ad8abdd713b5ded05",
-        "releaseTag": "v0.5.0"
-      },
+      "apk": null,
       "patchChannel": "https://raw.githubusercontent.com/abyss-tool/abyss-plugin-app-builder/main/patches/index.json",
       "roadmap": [
         "v0.2 依赖握手与会话编排（APP-100：四类失败引导 + SessionGrant 消费）",
         "v0.3 路径一：Anpyra 纯 Python 构建（轻量项目）",
         "v0.4 路径二：内置工具链 aapt2 + 固定壳 DEX（资源 / HTML 打包）",
         "v0.5 路径三：标准 Gradle 构建（ARM64 工具链 + 资源约束）",
-        "v0.6 三选一交互层：预检提示 / 推荐标记 / 失败切换 / 会话状态隔离"
+        "v0.6 三选一交互层：预检提示 / 推荐标记 / 失败切换 / 会话状态隔离",
+        "v0.6 本地流水线：步骤协议 + DAG 规划 + 内容寻址缓存 + 内置模板（已完成，后续补并行执行与更多模板）"
       ],
       "packageName": "com.abyss.plugin.appbuilder",
       "depends": [
