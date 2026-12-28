@@ -174,6 +174,11 @@ for p in plugins:
         if not isinstance(pkg_name, str) or not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", str(pkg_name)):
             fail(f"{where}: packageName 形态非法 → {pkg_name!r}")
 
+    # ── N-APR-001（DC-026）：外观跟随声明（可选；有声明才校验）──────
+    appearance = p.get("appearance")
+    if appearance is not None and appearance != "abyss-appearance-v1":
+        fail(f"{where}: appearance 应为 abyss-appearance-v1 → {appearance!r}")
+
     # ── T6(N-EXP-001)透明度可选字段校验(有声明才校验)──────────
     _ANTI = {"Root", "Accessibility", "Network", "Experimental"}
     af = p.get("antiFeatures")
