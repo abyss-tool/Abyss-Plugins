@@ -46,7 +46,8 @@ App 拉取该索引渲染插件列表；每个插件是独立仓库（独立 CI 
 ## 索引 schema（abyss-plugin-index-v1）
 
 每个条目：`id / name / repo / category / version / minApp / summary / icon /
-permissions / shizuku（可选，独立授权声明）/ apk / patchChannel / roadmap`。完整契约见开发仓
+permissions / shizuku（可选，独立授权声明）/ apk / patchChannel / roadmap /
+appearance（可选，N-APR-001：abyss-appearance-v1 = 跟随主壳界面设置）`。完整契约见开发仓
 [docs/PLUGIN_SDK.md](https://github.com/abyss-tool/Abyss-Tools/blob/main/docs/PLUGIN_SDK.md)。
 
 **hubVersion 0.6.0（Abyss Substratum M0）**在条目上新增三个可选透传字段，来自插件仓

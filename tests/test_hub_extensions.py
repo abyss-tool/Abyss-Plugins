@@ -88,6 +88,19 @@ def test_hub_version_is_0_6_0():
     assert si.HUB_VERSION == "0.6.0"
 
 
+# ── N-APR-001：appearance 声明透传（abyss-appearance-v1）──────────────────
+def test_build_entry_passes_through_appearance():
+    m = _manifest()
+    m["appearance"] = "abyss-appearance-v1"
+    entry = si.build_entry("abyss-plugin-linux", m, channel_latest=None, apk=None)
+    assert entry.get("appearance") == "abyss-appearance-v1"
+
+
+def test_build_entry_legacy_manifest_has_no_appearance():
+    entry = si.build_entry("abyss-plugin-linux", _manifest(), channel_latest=None, apk=None)
+    assert "appearance" not in entry
+
+
 # ── 聚合器：Release tag ↔ manifest 版本一致性 ─────────────────────────────
 def _release(tag: str, assets: list | None = None) -> dict:
     return {"tag_name": tag, "assets": assets if assets is not None else [

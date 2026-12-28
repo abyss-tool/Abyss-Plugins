@@ -169,6 +169,13 @@ def build_entry(repo: str, manifest: dict, channel_latest: str | None, apk: dict
     if isinstance(package_name, str) and package_name.strip():
         entry["packageName"] = package_name.strip()
 
+    # ── N-APR-001（DC-026）：外观跟随声明透传 —— 插件声明
+    #    "appearance": "abyss-appearance-v1" 即「跟随主壳界面设置」；
+    #    未声明的旧插件不透传（宿主详情页如实标注「不跟随」，零冒称）。
+    appearance = manifest.get("appearance")
+    if isinstance(appearance, str) and appearance.strip():
+        entry["appearance"] = appearance.strip()
+
     # ── hubVersion 0.4.0 增量：v2 manifest 字段透传（DC-100 §4，
     #    不手工维护 —— 宿主 PluginBroker 依赖解析的事实源）──────────
     for field in ("provides", "depends", "assetChannel"):
