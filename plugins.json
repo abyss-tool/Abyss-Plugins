@@ -1,6 +1,6 @@
 {
   "schema": "abyss-plugin-index-v1",
-  "generatedAt": "2026-12-28T05:35:15Z",
+  "generatedAt": "2026-12-28T05:56:18Z",
   "hubVersion": "0.6.0",
   "plugins": [
     {
@@ -30,6 +30,7 @@
         "v0.6 本地流水线：步骤协议 + DAG 规划 + 内容寻址缓存 + 内置模板（已完成，后续补并行执行与更多模板）"
       ],
       "packageName": "com.abyss.plugin.appbuilder",
+      "appearance": "abyss-appearance-v1",
       "depends": [
         {
           "pluginId": "abyss-plugin-linux",
@@ -237,6 +238,7 @@
         "reason": "安装事件拦截与处置（强制停止 / 停用 / 卸载 / 清数据）经 Shizuku（ADB shell 上下文）执行 —— 免 Shizuku 时降级为安装广播监听（仅提示，不能拦截也不能处置）；本插件为独立 APK，按 Shizuku per-app 授权机制需单独授权一次。"
       },
       "packageName": "com.abyss.plugin.virusguard",
+      "appearance": "abyss-appearance-v1",
       "provides": [
         {
           "capability": "antivirus-engine-v1",
@@ -280,6 +282,7 @@
         "reason": "PRoot/QEMU 引擎经 Shizuku 的 ADB shell 上下文（uid 2000）拉起，绕过普通应用沙箱对 ptrace 与内存锁的限制；本插件为独立 APK，按 per-app 授权机制需单独授权一次，且是全生态唯一持有方。"
       },
       "packageName": "com.abyss.plugin.linux",
+      "appearance": "abyss-appearance-v1",
       "provides": [
         {
           "capability": "linux-runtime-v1",
