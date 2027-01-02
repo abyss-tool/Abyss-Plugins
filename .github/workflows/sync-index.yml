@@ -83,15 +83,21 @@ jobs:
           chmod +x tools/validate_hub.py
           python3 tools/validate_hub.py
 
+      # 目录页是 plugins.json 的派生物：索引滚动后必须一起重新生成并提交，
+      # 否则 hub-ci 的零漂移门禁会在下一次运行时红灯，Pages 也会停留在旧目录。
+      - name: Rebuild catalog page (docs/index.html)
+        run: python3 tools/build_catalog.py
+
       - name: Commit & push (if changed)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add plugins.json plugins.json.minisig 2>/dev/null || git add plugins.json
+          git add plugins.json plugins.json.minisig docs/index.html 2>/dev/null || git add plugins.json docs/index.html
           if git diff --cached --quiet; then
             echo "[sync] 无变化，无需提交"
           else
-            git commit -m "chore(index): 聚合成员仓库 → plugins.json 自动滚动（含 N-SEC-001 签名）[skip ci]"
+            # 不加 [skip ci]：推送后 Hub CI 复核签名、Pages 工作流把新目录页部署上去
+            git commit -m "chore(index): 聚合成员仓库 → plugins.json 自动滚动（含 N-SEC-001 签名 + 目录页）"
             # PR 事件把聚合结果（含重签）推回 PR 分支头；push/定时事件保持原 ref 推法。
             if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
               git push origin "HEAD:$GITHUB_HEAD_REF"

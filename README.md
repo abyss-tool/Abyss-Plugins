@@ -5,12 +5,16 @@
 ### 四个引擎级插件的聚合索引 · 小功能内置主壳 · 引擎级能力插件化 · 独立 CI / 独立补丁通道
 
 [![Hub CI](https://github.com/abyss-tool/Abyss-Plugins/actions/workflows/hub-ci.yml/badge.svg?branch=main)](https://github.com/abyss-tool/Abyss-Plugins/actions/workflows/hub-ci.yml)
+[![目录页](https://img.shields.io/badge/%E7%9B%AE%E5%BD%95%E9%A1%B5-abyss--tool.github.io%2FAbyss--Plugins-7cc4ff)](https://abyss-tool.github.io/Abyss-Plugins/)
 
 </div>
 
 ---
 
 ## 这是什么
+
+> 🌐 **插件目录页（GitHub Pages）**：<https://abyss-tool.github.io/Abyss-Plugins/> —— 浏览器里浏览全部引擎级插件的说明、权限、依赖与来源；
+> 脚本模块（anurjs）生态的目录页在 <https://abyss-tool.github.io/Abyss-Modules/>。
 
 深渊工具（[abyss-tool/Abyss-Tools](https://github.com/abyss-tool/Abyss-Tools)）的插件生态中枢：
 本仓库的 [`plugins.json`](plugins.json) 是 App「插件中心」页的**唯一数据源** ——

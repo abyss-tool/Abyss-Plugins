@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>深渊工具插件中心 · 引擎级插件目录</title>
+<meta name="description" content="深渊工具（Abyss Tools）插件生态：引擎级插件目录，索引经 Ed25519 签名。">
+<style>
+:root{color-scheme:light dark;--bg:#0b0d12;--card:#121620;--ink:#e7ebf3;--muted:#98a2b3;--line:#232a38;--acc:#7cc4ff;--ok:#3ddc97;--warn:#ffcf5c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans CJK SC",sans-serif}
+header{padding:40px 20px 12px;max-width:1040px;margin:0 auto}
+h1{font-size:28px;margin:0 0 6px}
+p.lead{color:var(--muted);margin:0 0 10px}
+code{background:#1b2230;padding:2px 6px;border-radius:6px;font-size:13px}
+nav{max-width:1040px;margin:0 auto;padding:0 20px 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px}
+.chip span{color:var(--muted);margin-left:4px}
+.chip.active{border-color:var(--acc);color:var(--acc)}
+input[type=search]{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;min-width:220px;margin:0 0 12px 20px}
+main{max-width:1040px;margin:0 auto;padding:0 20px 60px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+h2{font-size:17px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.icon{font-size:22px}
+.badge{font-size:11px;border-radius:6px;padding:2px 7px;border:1px solid var(--line);color:var(--muted)}
+.badge.ok{color:var(--ok);border-color:var(--ok)} .badge.warn{color:var(--warn);border-color:var(--warn)}
+.mid{color:var(--muted);font-size:13px;word-break:break-word}
+.caps{display:flex;flex-wrap:wrap;gap:4px}
+.caps span{font-size:11px;background:#1b2230;border-radius:6px;padding:2px 6px;color:var(--muted)}
+a{color:var(--acc);text-decoration:none} a:hover{text-decoration:underline}
+footer{color:var(--muted);text-align:center;padding:24px;font-size:13px}
+.empty{grid-column:1/-1;color:var(--muted);text-align:center;padding:40px}
+@media (prefers-color-scheme:light){:root{--bg:#f6f7fb;--card:#fff;--ink:#111827;--muted:#5b6472;--line:#e3e6ec} code,.caps span,input[type=search]{background:#eef1f6}}
+</style>
+</head>
+<body>
+<header>
+<h1>🧩 深渊工具插件中心</h1>
+<p class="lead">深渊工具（Abyss Tools）引擎级插件的官方索引目录。App 从这里拉取 <code>plugins.json</code>（Ed25519 detached 签名，客户端先验签再解析）；每个插件是独立仓库，自带 CI 门禁与独立补丁通道。</p>
+<p class="lead">在 App 里打开「插件」页即可安装。提交插件见 <a href="https://github.com/abyss-tool/Abyss-Plugins/blob/main/docs/ADDING_PLUGINS.md">提交指南</a>；脚本模块（anurjs）生态见 <a href="https://abyss-tool.github.io/Abyss-Modules/">模块仓库目录</a>。</p>
+</header>
+<nav id="chips" aria-label="分类筛选"><button class="chip active" data-cat="">全部 <span>4</span></button><button class="chip" data-cat="dev">开发与构建 <span>1</span></button><button class="chip" data-cat="network">网络 <span>1</span></button><button class="chip" data-cat="system">系统 <span>1</span></button><button class="chip" data-cat="tools">工具 <span>1</span></button></nav>
+<div style="max-width:1040px;margin:0 auto;padding:0 20px"><input id="q" type="search" placeholder="搜索插件、ID 或仓库" aria-label="搜索"></div>
+<main id="grid"></main>
+<footer>abyss-plugin-index-v1 · 共 4 个插件 · <a href="https://github.com/abyss-tool/Abyss-Plugins">GitHub</a> · <a href="https://github.com/abyss-tool/Abyss-Plugins/blob/main/plugins.json">plugins.json</a> · <a href="https://github.com/abyss-tool/Abyss-Tools">主程序</a></footer>
+<script>
+const PLUGINS=[{"id":"abyss-plugin-app-builder","name":"应用构建器","icon":"🏗","category":"dev","version":"0.6.0","minApp":"0.10.0","summary":"手机端 APK 构建：项目自动识别 + 构建环境自动安装 + Anpyra / aapt2 固定壳 / 标准 Gradle 三路径；本地流水线（纯本地 CI：DAG 步骤 + 按内容缓存 + 内置模板 + 项目内 builder.pipeline.json）；内置 Material 3 工程模板，依赖 Linux 插件提供的运行环境。","repo":"abyss-tool/abyss-plugin-app-builder","permissions":["FOREGROUND_SERVICE","WAKE_LOCK","REQUEST_INSTALL_PACKAGES","INTERNET"],"depends":[{"pluginId":"abyss-plugin-linux","optional":false}],"apk":false,"changelogUrl":"https://raw.githubusercontent.com/abyss-tool/abyss-plugin-app-builder/main/CHANGELOG.md"},{"id":"abyss-plugin-phone-server","name":"手机变服务器","icon":"📡","category":"network","version":"0.1.0","minApp":"0.10.0","summary":"把手机变成局域网服务器：Nginx / Python / Node.js / PHP / Busybox httpd / SSH 一键托管或自定义常驻命令，状态监控、端口监听检查、局域网地址与二维码、站点文件导入；依赖 Linux 插件提供的运行环境。","repo":"abyss-tool/abyss-plugin-phone-server","permissions":["INTERNET","ACCESS_NETWORK_STATE","ACCESS_WIFI_STATE","FOREGROUND_SERVICE","WAKE_LOCK","POST_NOTIFICATIONS","RECEIVE_BOOT_COMPLETED"],"depends":[{"pluginId":"abyss-plugin-linux","optional":false}],"apk":true,"changelogUrl":"https://raw.githubusercontent.com/abyss-tool/abyss-plugin-phone-server/main/CHANGELOG.md"},{"id":"abyss-plugin-virus-guard","name":"病毒拦截","icon":"🦠","category":"system","version":"0.2.0","minApp":"0.8.0","summary":"统一病毒拦截：安装事件拦截 + Gen-20 十引擎与版本化特征库并联裁决 + APK 深度采集（哈希 / 签名 / 权限 / 静态特征）+ Material 3 拦截页与应急悬浮窗 + 锁机自救连击触发 + 自保护哨兵，Shizuku 独立授权处置。","repo":"abyss-tool/abyss-plugin-virus-guard","permissions":["INTERNET","FOREGROUND_SERVICE","RECEIVE_BOOT_COMPLETED","SYSTEM_ALERT_WINDOW","QUERY_ALL_PACKAGES"],"depends":[],"apk":false,"changelogUrl":"https://raw.githubusercontent.com/abyss-tool/abyss-plugin-virus-guard/main/CHANGELOG.md"},{"id":"abyss-plugin-linux","name":"Linux 运行环境","icon":"🐧","category":"tools","version":"0.6.0","minApp":"0.10.0","summary":"自包含 Linux 运行环境：PRoot 用户态（已落地）+ QEMU 完整系统 / UML 真内核（规划中）执行域，统一 RuntimeSession 会话与 Shizuku 统一授权；提供 linux-runtime-v1（稳定）与 linux-runtime-v2（协商 + 扩展点）能力，内置真·终端模拟器与软件包 / 文件管理，并以常驻服务进程原语（SERVICE_LIFECYCLE）支撑手机变服务器等消费方。","repo":"abyss-tool/abyss-plugin-linux","permissions":["INTERNET","FOREGROUND_SERVICE","WAKE_LOCK"],"depends":[],"apk":true,"changelogUrl":"https://raw.githubusercontent.com/abyss-tool/abyss-plugin-linux/main/CHANGELOG.md"}];
+const grid=document.getElementById('grid');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS={"dev": "开发与构建", "system": "系统", "tools": "工具", "network": "网络"};
+function matches(p,q){
+  if(!q)return true;
+  const hay=[p.name,p.id,p.summary,p.repo,p.category,(CATS[p.category]||p.category)].join(' ').toLowerCase();
+  return q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));
+}
+function render(cat,q){
+  const list=PLUGINS.filter(p=>(!cat||p.category===cat)&&matches(p,q));
+  grid.innerHTML=list.length?list.map(p=>`<article>
+    <h2><span class="icon">${esc(p.icon||'🧩')}</span>${esc(p.name)}<span class="badge">${esc(CATS[p.category]||p.category)}</span><span class="badge">v${esc(p.version)}</span></h2>
+    <div class="mid">${esc(p.summary)}</div>
+    <div class="mid"><code>${esc(p.id)}</code> · 需要 App ≥ ${esc(p.minApp)}</div>
+    <div class="mid">Android 权限（${p.permissions.length}）：${p.permissions.length?p.permissions.map(x=>`<span class="caps"><span>${esc(x)}</span></span>`).join(''):'无'}</div>
+    ${p.depends.length?`<div class="mid">依赖：${p.depends.map(d=>esc(d.pluginId)+(d.optional?'（可选）':'')).join('、')}</div>`:''}
+    <div>${p.apk?'<span class="badge ok">APK 已发布</span>':'<span class="badge warn">APK 暂未发布</span>'}
+      · <a href="https://github.com/${esc(p.repo)}" rel="noopener">源码仓库</a>
+      · <a href="${esc(p.changelogUrl||'')}" rel="noopener">更新日志</a></div>
+  </article>`).join(''):'<div class="empty">没有匹配的插件</div>';
+}
+document.getElementById('chips').addEventListener('click',e=>{
+  const b=e.target.closest('.chip');if(!b)return;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('active',c===b));
+  render(b.dataset.cat,document.getElementById('q').value);
+});
+document.getElementById('q').addEventListener('input',e=>{
+  const active=document.querySelector('.chip.active');
+  render(active?active.dataset.cat:'',e.target.value);
+});
+render('','');
+</script>
+</body>
+</html>
