@@ -1,0 +1,40 @@
+name: Pages
+# 插件中心目录页（docs/index.html 为 tools/build_catalog.py 的生成物，随仓库提交）。
+# 生态没有服务器：人类可读入口跑在 GitHub Pages 上，App 仍只读签名索引 plugins.json。
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'plugins.json'
+      - 'tools/build_catalog.py'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    name: 部署插件目录页
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Catalog page is up to date (zero drift)
+        run: python3 tools/build_catalog.py --check
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

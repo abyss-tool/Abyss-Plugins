@@ -36,6 +36,10 @@ jobs:
         run: |
           chmod +x tools/validate_hub.py
           python3 tools/validate_hub.py
+      # ── 目录页零漂移：docs/index.html 必须等于 build_catalog.py 对 plugins.json 的生成结果
+      #    （索引变了目录页没跟上即红；修法 = 运行生成器后一起提交）
+      - name: Catalog page zero-drift (docs/index.html ↔ plugins.json)
+        run: python3 tools/build_catalog.py --check
 
       # ── tools 门禁脚本自身进 pytest 常驻单测：validate_hub 逐分支
       #    fail-closed 用例 + minisign 签名/验签回路（生成密钥，不依赖
